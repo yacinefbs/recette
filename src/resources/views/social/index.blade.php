@@ -370,6 +370,12 @@ document.querySelectorAll('.js-tool-fb-form').forEach(function (form) {
             var result = await response.json().catch(function () { return {}; });
             if (!response.ok || !result.ok) throw new Error(result.message || 'Facebook post failed (' + response.status + ').');
             toast(result.message + (scheduling ? '' : ' You can publish this page again later.'), true);
+            if (!scheduling) {
+                var article = form.closest('.tool-post');
+                article.classList.remove('tool-post--published');
+                void article.offsetWidth;
+                article.classList.add('tool-post--published');
+            }
             label.textContent = scheduling ? 'Schedule again' : 'Post again';
         } catch (error) {
             toast(error.message || 'Facebook post failed. Check the page before retrying.', false);

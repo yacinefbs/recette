@@ -38,6 +38,8 @@
         .badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:#e6f4ec;color:var(--ok)}
         .tool-post-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
         .tool-post{min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff}
+        .tool-post--published{animation:tool-post-published 600s linear forwards}
+        @keyframes tool-post-published{from{background-color:#d8f3dc}to{background-color:#fff}}
         .tool-post__preview{display:flex;gap:12px;align-items:center;color:var(--navy);text-decoration:none}
         .tool-post__preview img{width:120px;height:76px;object-fit:cover;border-radius:7px;background:#eee;flex:none}
         .tool-post__preview span{display:grid;gap:4px}

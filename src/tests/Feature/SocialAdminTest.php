@@ -180,7 +180,9 @@ class SocialAdminTest extends TestCase
         $this->assertSame(5, substr_count($response->getContent(), 'data-delay-minutes='));
         $response->assertSee('nextDelayMinutes = 35', false)
             ->assertSee('minutes += 5', false)
-            ->assertSee("loadMoreLabel.textContent = 'Loading…'", false);
+            ->assertSee("loadMoreLabel.textContent = 'Loading…'", false)
+            ->assertSee('tool-post-published 600s linear forwards', false)
+            ->assertSee("article.classList.add('tool-post--published')", false);
     }
 
     public function test_tool_post_can_be_scheduled_with_a_loaded_delay_option(): void
