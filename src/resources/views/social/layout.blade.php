@@ -24,6 +24,9 @@
         .tabs{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}
         .tabs a{padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:#fff;color:var(--navy);text-decoration:none}
         .tabs a.on{background:var(--navy);color:#fff}
+        .tabs--primary{padding-bottom:12px;border-bottom:1px solid var(--line)}
+        .tabs--primary a{padding:10px 16px;font-weight:700}
+        .tabs--primary .badge{margin-left:4px;background:#fff;color:var(--navy)}
         .row{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--line)}
         .row:first-child{border-top:0}
         .row img{width:96px;height:72px;object-fit:cover;border-radius:8px;background:#eee;flex:none}

@@ -51,6 +51,7 @@ class SocialAdminController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
         $status = in_array($request->query('status'), ['pending', 'scheduled', 'posted'], true) ? $request->query('status') : 'pending';
+        $section = in_array($request->query('section'), ['recipes', 'tools'], true) ? $request->query('section') : 'recipes';
 
         $recipes = Recipe::query()
             ->select(['id', 'name', 'description', 'image_path', 'posted_facebook', 'facebook_posted_at', 'facebook_post_id', 'facebook_scheduled_at'])
@@ -66,6 +67,7 @@ class SocialAdminController extends Controller
             'recipes' => $recipes,
             'q' => $q,
             'status' => $status,
+            'section' => $section,
             'facebookReady' => $facebook->isConfigured(),
             'toolPosts' => $this->toolPosts(),
             'counts' => [

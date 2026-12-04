@@ -86,8 +86,56 @@ class SocialAdminTest extends TestCase
         $this->assertTrue($recipe->fresh()->posted_facebook);
     }
 
+    public function test_social_admin_sections_keep_recipes_and_tool_promotions_separate(): void
+    {
+        $this->recipe();
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get('/social-admin')
+            ->assertOk()
+            ->assertSee('Recipes')
+            ->assertSee('aria-current="page"', false)
+            ->assertSee('Test Pie')
+            ->assertDontSee('Promote TopicTrail tools</h2>');
+
+        $this->actingAs($user)->get('/social-admin?section=tools')
+            ->assertOk()
+            ->assertSee('Promote TopicTrail tools')
+            ->assertSee('section=recipes')
+            ->assertSee('Weekly Meal Planner')
+            ->assertDontSee('Test Pie')
+            ->assertDontSee('id="recipe-search"');
+    }
+
+    public function test_posted_recipe_can_be_reset_for_republishing(): void
+    {
+        $recipe = $this->recipe();
+        $recipe->forceFill([
+            'posted_facebook' => true,
+            'facebook_posted_at' => now(),
+            'facebook_post_id' => 'page_123',
+        ])->save();
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get('/social-admin?status=posted')
+            ->assertOk()
+            ->assertSee('Reset to publish again')
+            ->assertSee('js-reset-recipe', false)
+            ->assertSee('Test Pie');
+
+        $this->actingAs($user)->post(route('social.facebook.toggle', $recipe))
+            ->assertSessionHas('status', 'Marked as not posted.');
+
+        $recipe->refresh();
+        $this->assertFalse($recipe->posted_facebook);
+        $this->assertNull($recipe->facebook_posted_at);
+        $this->assertNull($recipe->facebook_post_id);
+        $this->get('/social-admin?status=pending')->assertSee('Test Pie');
+    }
+
     public function test_pending_recipes_have_quick_facebook_schedule_buttons(): void
     {
+        $this->recipe();
         $response = $this->actingAs(User::factory()->create())->get('/social-admin')->assertOk();
 
         foreach ([10, 15, 20, 25, 30] as $minutes) {
@@ -98,7 +146,7 @@ class SocialAdminTest extends TestCase
 
     public function test_dashboard_shows_reusable_facebook_posts_for_meal_planner_and_tools(): void
     {
-        $response = $this->actingAs(User::factory()->create())->get('/social-admin')->assertOk()
+        $response = $this->actingAs(User::factory()->create())->get('/social-admin?section=tools')->assertOk()
             ->assertSee('<link rel="icon" type="image/svg+xml" href="'.asset('assets/images/social-admin-favicon.svg').'">', false)
             ->assertSee('Promote TopicTrail tools')
             ->assertSee('Ready-to-edit Facebook posts')

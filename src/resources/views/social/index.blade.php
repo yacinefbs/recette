@@ -5,23 +5,36 @@
     <div class="flash flash--err">Facebook is not configured: set <code>FACEBOOK_PAGE_ID</code> and <code>FACEBOOK_PAGE_TOKEN</code> in .env. You can still mark recipes as posted manually.</div>
 @endunless
 
+<div class="tabs tabs--primary" aria-label="Social admin sections">
+    <a href="{{ route('social.index', ['section' => 'recipes', 'status' => $status, 'q' => $q ?: null]) }}" class="{{ $section === 'recipes' ? 'on' : '' }}" @if ($section === 'recipes') aria-current="page" @endif>
+        Recipes <span class="badge">{{ $counts['pending'] }}</span>
+    </a>
+    <a href="{{ route('social.index', ['section' => 'tools', 'status' => $status, 'q' => $q ?: null]) }}" class="{{ $section === 'tools' ? 'on' : '' }}" @if ($section === 'tools') aria-current="page" @endif>
+        Promote TopicTrail tools
+    </a>
+</div>
+
+@if ($section === 'recipes')
 <form method="post" action="{{ route('social.recipes.fetch') }}" id="recipe-fetch" style="margin-bottom:16px">
     @csrf
     <button class="btn" type="submit"><span class="spin" hidden aria-hidden="true"></span><span class="fetch-label" role="status" aria-live="polite">Get recipes</span></button>
 </form>
 
 <div class="tabs">
-    <a href="{{ route('social.index', ['status' => 'pending', 'q' => $q ?: null]) }}" class="{{ $status === 'pending' ? 'on' : '' }}">Not posted (<span data-count="pending">{{ $counts['pending'] }}</span>)</a>
-    <a href="{{ route('social.index', ['status' => 'scheduled', 'q' => $q ?: null]) }}" class="{{ $status === 'scheduled' ? 'on' : '' }}">Scheduled (<span data-count="scheduled">{{ $counts['scheduled'] }}</span>)</a>
-    <a href="{{ route('social.index', ['status' => 'posted', 'q' => $q ?: null]) }}" class="{{ $status === 'posted' ? 'on' : '' }}">Posted on Facebook (<span data-count="posted">{{ $counts['posted'] }}</span>)</a>
+    <a href="{{ route('social.index', ['section' => 'recipes', 'status' => 'pending', 'q' => $q ?: null]) }}" class="{{ $status === 'pending' ? 'on' : '' }}">Not posted (<span data-count="pending">{{ $counts['pending'] }}</span>)</a>
+    <a href="{{ route('social.index', ['section' => 'recipes', 'status' => 'scheduled', 'q' => $q ?: null]) }}" class="{{ $status === 'scheduled' ? 'on' : '' }}">Scheduled (<span data-count="scheduled">{{ $counts['scheduled'] }}</span>)</a>
+    <a href="{{ route('social.index', ['section' => 'recipes', 'status' => 'posted', 'q' => $q ?: null]) }}" class="{{ $status === 'posted' ? 'on' : '' }}">Posted on Facebook (<span data-count="posted">{{ $counts['posted'] }}</span>)</a>
 </div>
 
 <form method="get" class="card" id="recipe-search" style="margin-bottom:16px;display:flex;gap:8px">
+    <input type="hidden" name="section" value="recipes">
     <input type="hidden" name="status" value="{{ $status }}">
     <input type="text" name="q" value="{{ $q }}" placeholder="Search a recipe" aria-label="Search a recipe">
     <button class="btn" type="submit"><span class="spin" hidden aria-hidden="true"></span><span class="search-label" role="status" aria-live="polite">Search</span></button>
 </form>
+@endif
 
+@if ($section === 'tools')
 <section class="card tool-posts" aria-labelledby="tool-posts-title" style="margin-bottom:16px">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
         <div>
@@ -59,7 +72,9 @@
         @endforeach
     </div>
 </section>
+@endif
 
+@if ($section === 'recipes')
 <div class="card">
     @forelse ($recipes as $recipe)
         <div class="row">
@@ -110,9 +125,9 @@
                         </form>
                     @endif
                     @unless ($recipe->facebook_scheduled_at)
-                    <form method="post" action="{{ route('social.facebook.toggle', $recipe) }}">
+                    <form method="post" action="{{ route('social.facebook.toggle', $recipe) }}" @if ($recipe->posted_facebook && $status === 'posted') class="js-reset-recipe" @endif>
                         @csrf
-                        <button class="btn btn--ghost" type="submit">{{ $recipe->posted_facebook ? 'Mark as not posted' : 'Mark as posted' }}</button>
+                        <button class="btn btn--ghost" type="submit">{{ $recipe->posted_facebook && $status === 'posted' ? 'Reset to publish again' : ($recipe->posted_facebook ? 'Mark as not posted' : 'Mark as posted') }}</button>
                     </form>
                     @endunless
                 </div>
@@ -129,6 +144,7 @@
         @if ($recipes->nextPageUrl())<a class="btn btn--ghost" href="{{ $recipes->nextPageUrl() }}">Next &rarr;</a>@endif
     </div>
 @endif</div>
+@endif
 <div id="toasts" aria-live="polite"></div>
 <script>
 document.querySelectorAll('.js-fb-form').forEach(function (form) {
@@ -187,6 +203,17 @@ function toast(msg, ok) {
 }
 </script>
 <script>
+document.querySelectorAll('.js-reset-recipe').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+        var name = form.closest('.row').querySelector('h3').textContent.trim();
+        if (!confirm('Reset "' + name + '" so it can be published again? This does not remove the existing Facebook post.')) {
+            event.preventDefault();
+        }
+    });
+});
+</script>
+@if ($section === 'recipes')
+<script>
 var recipeSearch = document.getElementById('recipe-search');
 var searchButton = recipeSearch.querySelector('button[type=submit]');
 var searchLabel = searchButton.querySelector('.search-label');
@@ -234,6 +261,7 @@ window.addEventListener('pageshow', function () {
     recipeFetch.removeAttribute('aria-busy');
 });
 </script>
+@endif
 <script>
 document.querySelectorAll('.js-tool-fb-form').forEach(function (form) {
     form.addEventListener('submit', async function (event) {
