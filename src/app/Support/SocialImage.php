@@ -17,6 +17,7 @@ class SocialImage
         'tools/fuel/road-trip-cost-calculator' => 'fuel-cost-calculator',
         'tools/fuel/fuel-consumption-calculator' => 'fuel-cost-calculator',
         'tools/recipe-cost-calculator' => 'recipe-cost-calculator',
+        'tools/working-days-calculator' => 'working-days-calculator',
         'tools/pantry-inventory' => 'pantry-inventory',
         'tools/nutrition-calculator' => 'nutrition-calculator',
         'tools/cooking-converter' => 'cooking-converter',
