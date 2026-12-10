@@ -245,6 +245,13 @@ class SocialAdminController extends Controller
                 'image' => asset('assets/images/social/ingredient-substitution-og.jpg'),
                 'message' => "Missing an ingredient halfway through a recipe? 🧈\n\nLook up practical substitutions and suggested ratios with TopicTrail’s free Ingredient Substitution Tool.\n\nFind an ingredient substitute with TopicTrail:",
             ],
+            'working-days-calculator' => [
+                'title' => 'Working Days Calculator',
+                'description' => 'Calculate business days between dates or add and subtract working days, with country holidays.',
+                'url' => route('tools.working-days-calculator'),
+                'image' => asset('assets/images/hero-img7.png'),
+                'message' => "Planning a deadline or counting business days? 📅\n\nCalculate working days between two dates, or add and subtract business days while accounting for weekends and public holidays in your country. Customize non-working days and add your own holidays — free on TopicTrail.\n\nTry the Working Days Calculator:",
+            ],
         ];
     }
 

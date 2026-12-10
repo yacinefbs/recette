@@ -173,16 +173,39 @@ class SocialAdminTest extends TestCase
             ->assertSee(route('social.tools.publish', 'nutrition-calculator'))
             ->assertSee(route('social.tools.publish', 'what-can-i-cook'))
             ->assertSee(route('social.tools.publish', 'ingredient-substitution'))
+            ->assertSee(route('social.tools.publish', 'working-days-calculator'))
+            ->assertSee(route('tools.working-days-calculator'))
             ->assertSee('Make the week’s meals easier to plan.');
 
-        $this->assertSame(12, substr_count($response->getContent(), 'class="js-tool-fb-form"'));
-        $this->assertSame(12, substr_count($response->getContent(), 'class="btn btn--ghost js-open-schedule"'));
+        $this->assertSame(13, substr_count($response->getContent(), 'class="js-tool-fb-form"'));
+        $this->assertSame(13, substr_count($response->getContent(), 'class="btn btn--ghost js-open-schedule"'));
         $this->assertSame(5, substr_count($response->getContent(), 'data-delay-minutes='));
         $response->assertSee('nextDelayMinutes = 35', false)
             ->assertSee('minutes += 5', false)
             ->assertSee("loadMoreLabel.textContent = 'Loading…'", false)
             ->assertSee('tool-post-published 600s linear forwards', false)
             ->assertSee("article.classList.add('tool-post--published')", false);
+    }
+
+    public function test_working_days_calculator_can_be_published_from_tool_promotions(): void
+    {
+        config(['services.facebook.page_id' => 'page-123', 'services.facebook.page_token' => 'secret-page-token']);
+        Http::fake(['graph.facebook.com/*' => Http::response(['id' => 'page-123_working-days-post'])]);
+
+        $this->actingAs(User::factory()->create())
+            ->postJson(route('social.tools.publish', 'working-days-calculator'), [
+                'message' => 'Count business days around your holidays with our free calculator.',
+            ])
+            ->assertOk()
+            ->assertJson([
+                'ok' => true,
+                'message' => '"Working Days Calculator" posted to Facebook.',
+            ]);
+
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/page-123/feed')
+            && $request['link'] === route('tools.working-days-calculator')
+            && $request['message'] === 'Count business days around your holidays with our free calculator.'
+            && $request['access_token'] === 'secret-page-token');
     }
 
     public function test_tool_post_can_be_scheduled_with_a_loaded_delay_option(): void
