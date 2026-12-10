@@ -5,6 +5,7 @@ use App\Http\Controllers\BakingCalculatorController;
 use App\Http\Controllers\CookingGuideController;
 use App\Http\Controllers\ElectricityCalculatorController;
 use App\Http\Controllers\FuelCostCalculatorController;
+use App\Http\Controllers\HolidayCalendarController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\IngredientSubstitutionController;
 use App\Http\Controllers\McpController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SocialAdminController;
 use App\Http\Controllers\ToolController;
 use App\Http\Controllers\WeeklyMealPlannerController;
+use App\Http\Controllers\WorkingDaysController;
 use App\Support\Categories;
 use Illuminate\Support\Facades\Route;
 
@@ -49,6 +51,20 @@ Route::get('/tools/fuel/{slug}', [FuelCostCalculatorController::class, 'guide'])
     ->whereIn('slug', ['road-trip-cost-calculator', 'fuel-consumption-calculator'])
     ->name('tools.fuel.guide');
 Route::get('/tools/recipe-cost-calculator', [RecipeCostCalculatorController::class, 'index'])->name('tools.recipe-cost-calculator');
+Route::get('/tools/working-days-calculator', [WorkingDaysController::class, 'index'])->name('tools.working-days-calculator');
+Route::get('/holidays/{country}/{year}', [HolidayCalendarController::class, 'show'])
+    ->where(['country' => '[a-z-]+', 'year' => '[0-9]{4}'])->middleware('throttle:60,1')->name('holidays.show');
+Route::get('/api/countries', [WorkingDaysController::class, 'countries'])->middleware('throttle:60,1')->name('working-days.countries');
+Route::get('/api/countries/{country}/regions', [WorkingDaysController::class, 'regions'])
+    ->where(['country' => '[A-Za-z]{2}'])->middleware('throttle:60,1')->name('working-days.regions');
+Route::get('/api/holidays/{country}/{year}', [WorkingDaysController::class, 'holidays'])
+    ->where(['country' => '[A-Za-z]{2}', 'year' => '[0-9]{4}'])->middleware('throttle:60,1')->name('working-days.holidays');
+Route::post('/api/working-days/calculate', [WorkingDaysController::class, 'calculate'])
+    ->middleware('throttle:60,1')->name('working-days.calculate');
+Route::post('/api/working-days/add', [WorkingDaysController::class, 'add'])
+    ->middleware('throttle:60,1')->name('working-days.add');
+Route::post('/api/working-days/subtract', [WorkingDaysController::class, 'subtract'])
+    ->middleware('throttle:60,1')->name('working-days.subtract');
 Route::post('/tools/air-fryer-calculator/calculate', [AirFryerCalculatorController::class, 'calculate'])
     ->middleware('throttle:60,1')->name('tools.air-fryer-calculator.calculate');
 Route::get('/tools/pantry-inventory', [PantryInventoryController::class, 'index'])->name('tools.pantry-inventory');

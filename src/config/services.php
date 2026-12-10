@@ -48,6 +48,11 @@ return [
         'feed_token' => env('RECIPES_FEED_TOKEN'),
     ],
 
+    'working_days' => [
+        'base_url' => env('WORKING_DAYS_HOLIDAYS_BASE_URL', 'https://date.nager.at/api/v3'),
+        'timeout' => (int) env('WORKING_DAYS_HOLIDAYS_TIMEOUT', 10),
+    ],
+
     'facebook' => [
         'page_id' => env('FACEBOOK_PAGE_ID'),
         'page_token' => env('FACEBOOK_PAGE_TOKEN'),

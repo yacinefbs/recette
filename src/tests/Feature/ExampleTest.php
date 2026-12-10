@@ -19,6 +19,13 @@ class ExampleTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_google_site_verification_tag_is_rendered(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('<meta name="google-site-verification" content="8TXwo61wqQVmSY5a9ynrCO7m3XQEsGnGLNphsWwVXMI">', false);
+    }
+
     public function test_monetag_scripts_and_verification_tag_are_not_rendered(): void
     {
         $this->get('/')

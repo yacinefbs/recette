@@ -27,7 +27,7 @@ return [
     ],
 
     // Google Search Console "HTML tag" verification token (content value only)
-    'google_site_verification' => env('GOOGLE_SITE_VERIFICATION'),
+    'google_site_verification' => env('GOOGLE_SITE_VERIFICATION', '8TXwo61wqQVmSY5a9ynrCO7m3XQEsGnGLNphsWwVXMI'),
 
     /*
     |--------------------------------------------------------------------------

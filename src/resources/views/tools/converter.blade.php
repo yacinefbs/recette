@@ -62,6 +62,7 @@
     <p>Scaling bread or pizza dough? Try the <a href="{{ route('tools.baking-calculator') }}">Baking Calculator</a> for baker’s percentages, hydration, flour blends, and sourdough.</p>
     <p>Estimate appliance energy use and electricity costs with the <a href="{{ route('tools.electricity.calculator') }}">Electricity Cost Calculator</a>.</p>
     <p>Planning a drive? Estimate fuel, charging and road-trip expenses with the <a href="{{ route('tools.fuel.calculator') }}">Fuel Cost Calculator</a>.</p>
+    <p>Plan schedules and deadlines with the <a href="{{ route('tools.working-days-calculator') }}">Working Days Calculator</a>.</p>
 
     <script>
         (function () {

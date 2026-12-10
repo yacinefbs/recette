@@ -45,6 +45,7 @@ class SeoController extends Controller
             .'- [Road Trip Cost Calculator]('.route('tools.fuel.guide', 'road-trip-cost-calculator')."): estimate the full cost of a road trip with user-entered distances, rates and expenses\n"
             .'- [Fuel Consumption Calculator]('.route('tools.fuel.guide', 'fuel-consumption-calculator')."): estimate trip fuel use and compare L/100 km, km/L, US MPG and UK MPG\n"
             .'- [Recipe Cost Calculator]('.route('tools.recipe-cost-calculator')."): calculate ingredient cost and cost per serving using your own prices\n"
+            .'- [Working Days Calculator]('.route('tools.working-days-calculator')."): calculate business days between dates or add and subtract working days, with country holidays\n"
             .'- [Pantry Inventory Manager]('.route('tools.pantry-inventory')."): private browser-based ingredient, quantity and date tracker\n"
             .'- [Cooking Converter]('.route('tools.converter')."): cups to grams, oven temperatures, unit conversion\n"
             .'- [Nutrition Calculator]('.route('tools.nutrition-calculator')."): estimate calories, protein, carbs and fat per serving\n"
@@ -99,10 +100,15 @@ class SeoController extends Controller
             route('tools.electricity.appliance', 'refrigerator'), route('tools.electricity.appliance', 'electric-water-heater'),
             route('tools.fuel.calculator'), route('tools.fuel.guide', 'road-trip-cost-calculator'),
             route('tools.fuel.guide', 'fuel-consumption-calculator'),
-            route('tools.recipe-cost-calculator'), route('tools.pantry-inventory'), route('tools.converter'),
+            route('tools.recipe-cost-calculator'), route('tools.working-days-calculator'),
+            route('tools.pantry-inventory'), route('tools.converter'),
             route('tools.nutrition-calculator'), route('tools.what'), route('tools.ingredient-substitution'),
         ] as $toolUrl) {
             $entries[] = [$toolUrl, null, 'monthly', '0.7'];
+        }
+
+        foreach (HolidayCalendarController::supportedCountries() as $slug => $country) {
+            $entries[] = [route('holidays.show', ['country' => $slug, 'year' => now()->year]), null, 'yearly', '0.6'];
         }
 
         try {
