@@ -6,6 +6,7 @@ use App\Services\CarbonFootprintCalculator;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class CarbonFootprintController extends Controller
 {
@@ -99,11 +100,25 @@ class CarbonFootprintController extends Controller
 
     public function countries(CarbonFootprintCalculator $calculator): JsonResponse
     {
+        if (! Schema::hasTable('carbon_countries') || ! Schema::hasTable('carbon_emission_factors')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Carbon calculator data is temporarily unavailable.',
+            ], 503);
+        }
+
         return response()->json(['success' => true, 'data' => $calculator->countries()]);
     }
 
     public function factors(CarbonFootprintCalculator $calculator): JsonResponse
     {
+        if (! Schema::hasTable('carbon_emission_factors')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Carbon calculator data is temporarily unavailable.',
+            ], 503);
+        }
+
         return response()->json(['success' => true, 'data' => $calculator->factors()]);
     }
 
@@ -112,6 +127,13 @@ class CarbonFootprintController extends Controller
         abort_unless(in_array($module, ['car', 'flight', 'electricity', 'household', 'personal'], true), 404);
 
         $input = $this->validateInput($module, $request);
+
+        if (! Schema::hasTable('carbon_emission_factors')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Carbon calculator data is temporarily unavailable.',
+            ], 503);
+        }
 
         try {
             $result = match ($module) {

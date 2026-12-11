@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Database\Seeders\CarbonEmissionFactorsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class CarbonFootprintCalculatorTest extends TestCase
@@ -147,6 +148,18 @@ class CarbonFootprintCalculatorTest extends TestCase
             ->assertJsonPath('data.largest_category', 'heating')
             ->assertJsonPath('data.scenario_reduction_percent', 10)
             ->assertJsonPath('data.scenario_total_kg_co2e', 295.04);
+    }
+
+    public function test_missing_carbon_tables_return_a_service_unavailable_response(): void
+    {
+        Schema::dropIfExists('carbon_emission_factors');
+
+        $this->postJson(route('carbon.calculate.personal'), [
+            'electricity_kwh' => 1000,
+            'natural_gas_kwh' => 1000,
+        ])->assertStatus(503)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', 'Carbon calculator data is temporarily unavailable.');
     }
 
     public function test_invalid_inputs_and_unavailable_factors_are_rejected(): void

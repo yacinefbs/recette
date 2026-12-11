@@ -328,7 +328,12 @@
                 },
                 body: JSON.stringify(Object.fromEntries(new FormData(form))),
             });
-            const payload = await response.json();
+            const payload = await response.json().catch(() => null);
+            if (!payload) {
+                throw new Error(response.status === 503
+                    ? 'Carbon calculator data is temporarily unavailable.'
+                    : 'The calculation could not be completed.');
+            }
             if (!response.ok || !payload.success) {
                 const firstValidationError = payload.errors ? Object.values(payload.errors)[0][0] : null;
                 throw new Error(firstValidationError || payload.message || 'The calculation could not be completed.');
