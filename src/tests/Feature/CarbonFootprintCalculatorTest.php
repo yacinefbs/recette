@@ -31,6 +31,7 @@ class CarbonFootprintCalculatorTest extends TestCase
             $url = route($name);
             $this->get($url)
                 ->assertOk()
+                ->assertSee('Working Days Calculator')
                 ->assertSee('<link rel="canonical" href="'.$url.'">', false)
                 ->assertSee('<meta property="og:image" content="'.asset('images/og/'.$image).'">', false)
                 ->assertSee('Carbon Footprint');

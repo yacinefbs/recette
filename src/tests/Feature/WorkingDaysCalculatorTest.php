@@ -22,6 +22,7 @@ class WorkingDaysCalculatorTest extends TestCase
         $url = route('tools.working-days-calculator');
         $this->get($url)
             ->assertOk()
+            ->assertSee('Carbon Footprint Calculator')
             ->assertSee('Working Days Calculator – Free Business Days Calculator', false)
             ->assertSee('<link rel="canonical" href="'.$url.'">', false)
             ->assertSee('<meta property="og:image" content="'.asset('assets/images/social/working-days-calculator-og.jpg').'">', false)
