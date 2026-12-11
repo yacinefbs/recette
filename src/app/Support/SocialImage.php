@@ -18,6 +18,12 @@ class SocialImage
         'tools/fuel/fuel-consumption-calculator' => 'fuel-cost-calculator',
         'tools/recipe-cost-calculator' => 'recipe-cost-calculator',
         'tools/working-days-calculator' => 'working-days-calculator',
+        'tools/carbon-footprint-calculator' => 'carbon-footprint',
+        'tools/car-carbon-calculator' => 'car-carbon',
+        'tools/flight-carbon-calculator' => 'flight-carbon',
+        'tools/electricity-carbon-calculator' => 'electricity-carbon',
+        'tools/household-carbon-calculator' => 'household-carbon',
+        'tools/personal-carbon-footprint' => 'personal-carbon',
         'tools/pantry-inventory' => 'pantry-inventory',
         'tools/nutrition-calculator' => 'nutrition-calculator',
         'tools/cooking-converter' => 'cooking-converter',
@@ -35,7 +41,16 @@ class SocialImage
             return null;
         }
 
-        $file = "assets/images/social/{$slug}-og.jpg";
+        $file = in_array($slug, [
+            'carbon-footprint',
+            'car-carbon',
+            'flight-carbon',
+            'electricity-carbon',
+            'household-carbon',
+            'personal-carbon',
+        ], true)
+            ? "images/og/og-{$slug}.jpg"
+            : "assets/images/social/{$slug}-og.jpg";
         if (! is_file(public_path($file))) {
             return null;
         }

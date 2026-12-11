@@ -21,6 +21,17 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
+## Carbon footprint calculators
+
+The six carbon pages use locally stored emission factors from the UK Government GHG Conversion Factors for Company Reporting 2026. Run the migrations and seed the verified dataset before enabling calculations:
+
+```bash
+php artisan migrate
+php artisan db:seed --class=CarbonEmissionFactorsSeeder
+```
+
+Only UK factors are currently available. Flight distance is entered by the user because no airport-distance provider has been validated. Household and personal estimates exclude categories without a sourced factor set; results show the factors, source and reporting year used. The API endpoints are `/api/carbon/countries`, `/api/carbon/factors` and `POST /api/carbon/{car|flight|electricity|household|personal}`.
+
 ## Learning Laravel
 
 Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.

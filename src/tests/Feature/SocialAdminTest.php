@@ -175,10 +175,13 @@ class SocialAdminTest extends TestCase
             ->assertSee(route('social.tools.publish', 'ingredient-substitution'))
             ->assertSee(route('social.tools.publish', 'working-days-calculator'))
             ->assertSee(route('tools.working-days-calculator'))
+            ->assertSee(route('social.tools.publish', 'carbon-footprint-calculator'))
+            ->assertSee(route('tools.carbon-footprint-calculator'))
+            ->assertSee(asset('images/og/og-carbon-footprint.jpg'))
             ->assertSee('Make the week’s meals easier to plan.');
 
-        $this->assertSame(13, substr_count($response->getContent(), 'class="js-tool-fb-form"'));
-        $this->assertSame(13, substr_count($response->getContent(), 'class="btn btn--ghost js-open-schedule"'));
+        $this->assertSame(14, substr_count($response->getContent(), 'class="js-tool-fb-form"'));
+        $this->assertSame(14, substr_count($response->getContent(), 'class="btn btn--ghost js-open-schedule"'));
         $this->assertSame(5, substr_count($response->getContent(), 'data-delay-minutes='));
         $response->assertSee('nextDelayMinutes = 35', false)
             ->assertSee('minutes += 5', false)
@@ -205,6 +208,27 @@ class SocialAdminTest extends TestCase
         Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/page-123/feed')
             && $request['link'] === route('tools.working-days-calculator')
             && $request['message'] === 'Count business days around your holidays with our free calculator.'
+            && $request['access_token'] === 'secret-page-token');
+    }
+
+    public function test_carbon_footprint_calculator_can_be_published_from_tool_promotions(): void
+    {
+        config(['services.facebook.page_id' => 'page-123', 'services.facebook.page_token' => 'secret-page-token']);
+        Http::fake(['graph.facebook.com/*' => Http::response(['id' => 'page-123_carbon-post'])]);
+
+        $this->actingAs(User::factory()->create())
+            ->postJson(route('social.tools.publish', 'carbon-footprint-calculator'), [
+                'message' => 'Estimate your carbon footprint with sourced factors.',
+            ])
+            ->assertOk()
+            ->assertJson([
+                'ok' => true,
+                'message' => '"Carbon Footprint Calculator" posted to Facebook.',
+            ]);
+
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/page-123/feed')
+            && $request['link'] === route('tools.carbon-footprint-calculator')
+            && $request['message'] === 'Estimate your carbon footprint with sourced factors.'
             && $request['access_token'] === 'secret-page-token');
     }
 

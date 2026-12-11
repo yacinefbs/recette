@@ -252,6 +252,13 @@ class SocialAdminController extends Controller
                 'image' => asset('assets/images/social/working-days-calculator-og.jpg'),
                 'message' => "Planning a deadline or counting business days? 📅\n\nCalculate working days between two dates, or add and subtract business days while accounting for weekends and public holidays in your country. Customize non-working days and add your own holidays — free on TopicTrail.\n\nTry the Working Days Calculator:",
             ],
+            'carbon-footprint-calculator' => [
+                'title' => 'Carbon Footprint Calculator',
+                'description' => 'Estimate emissions from UK electricity, heating, car travel, and flights with sourced 2026 factors.',
+                'url' => route('tools.carbon-footprint-calculator'),
+                'image' => asset('images/og/og-carbon-footprint.jpg'),
+                'message' => "Want to understand your carbon footprint? 🌱\n\nEstimate emissions from electricity, heating, car travel, and flights using published UK Government 2026 factors. See the sources and methodology behind your results with TopicTrail’s free calculator.\n\nTry the Carbon Footprint Calculator:",
+            ],
         ];
     }
 

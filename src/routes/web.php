@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AirFryerCalculatorController;
 use App\Http\Controllers\BakingCalculatorController;
+use App\Http\Controllers\CarbonFootprintController;
 use App\Http\Controllers\CookingGuideController;
 use App\Http\Controllers\ElectricityCalculatorController;
 use App\Http\Controllers\FuelCostCalculatorController;
@@ -52,6 +53,26 @@ Route::get('/tools/fuel/{slug}', [FuelCostCalculatorController::class, 'guide'])
     ->name('tools.fuel.guide');
 Route::get('/tools/recipe-cost-calculator', [RecipeCostCalculatorController::class, 'index'])->name('tools.recipe-cost-calculator');
 Route::get('/tools/working-days-calculator', [WorkingDaysController::class, 'index'])->name('tools.working-days-calculator');
+Route::get('/tools/carbon-footprint-calculator', [CarbonFootprintController::class, 'show'])
+    ->defaults('module', 'overview')->name('tools.carbon-footprint-calculator');
+Route::get('/tools/car-carbon-calculator', [CarbonFootprintController::class, 'show'])
+    ->defaults('module', 'car')->name('tools.car-carbon-calculator');
+Route::get('/tools/flight-carbon-calculator', [CarbonFootprintController::class, 'show'])
+    ->defaults('module', 'flight')->name('tools.flight-carbon-calculator');
+Route::get('/tools/electricity-carbon-calculator', [CarbonFootprintController::class, 'show'])
+    ->defaults('module', 'electricity')->name('tools.electricity-carbon-calculator');
+Route::get('/tools/household-carbon-calculator', [CarbonFootprintController::class, 'show'])
+    ->defaults('module', 'household')->name('tools.household-carbon-calculator');
+Route::get('/tools/personal-carbon-footprint', [CarbonFootprintController::class, 'show'])
+    ->defaults('module', 'personal')->name('tools.personal-carbon-footprint');
+Route::get('/api/carbon/countries', [CarbonFootprintController::class, 'countries'])
+    ->middleware('throttle:60,1')->name('carbon.countries');
+Route::get('/api/carbon/factors', [CarbonFootprintController::class, 'factors'])
+    ->middleware('throttle:60,1')->name('carbon.factors');
+foreach (['car', 'flight', 'electricity', 'household', 'personal'] as $carbonModule) {
+    Route::post('/api/carbon/'.$carbonModule, [CarbonFootprintController::class, 'calculate'])
+        ->defaults('module', $carbonModule)->middleware('throttle:30,1')->name('carbon.calculate.'.$carbonModule);
+}
 Route::get('/holidays/{country}/{year}', [HolidayCalendarController::class, 'show'])
     ->where(['country' => '[a-z-]+', 'year' => '[0-9]{4}'])->middleware('throttle:60,1')->name('holidays.show');
 Route::get('/api/countries', [WorkingDaysController::class, 'countries'])->middleware('throttle:60,1')->name('working-days.countries');
