@@ -27,6 +27,7 @@ class SocialImage
         'tools/pantry-inventory' => 'pantry-inventory',
         'tools/nutrition-calculator' => 'nutrition-calculator',
         'tools/cooking-converter' => 'cooking-converter',
+        'tools/file-converter' => 'file-converter',
         'what-can-i-cook' => 'what-can-i-cook',
         'tools/ingredient-substitution' => 'ingredient-substitution',
         'editorial-policy' => 'editorial-policy',

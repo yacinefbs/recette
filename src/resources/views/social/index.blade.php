@@ -39,7 +39,7 @@
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
         <div>
             <h2 id="tool-posts-title" style="margin:0 0 4px;font-size:21px">Promote TopicTrail tools</h2>
-            <p class="muted" style="margin:0 0 14px">Ready-to-edit Facebook posts for the Meal Planner and free kitchen tools. Update the copy and publish whenever you want; these posts can be shared again later.</p>
+            <p class="muted" style="margin:0 0 14px">Ready-to-edit Facebook posts for the Meal Planner, File Converter and other free tools. Update the copy and publish whenever you want; these posts can be shared again later.</p>
         </div>
         <span class="badge">Facebook link posts</span>
     </div>

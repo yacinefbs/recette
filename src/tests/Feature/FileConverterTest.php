@@ -14,6 +14,7 @@ class FileConverterTest extends TestCase
         $this->get(route('tools.file-converter'))
             ->assertOk()
             ->assertSee('<link rel="canonical" href="'.route('tools.file-converter').'">', false)
+            ->assertSee(asset('assets/images/social/file-converter-og.jpg'))
             ->assertSee(route('tools.file-converter.page', 'data-converter'))
             ->assertSee(route('tools.file-converter.page', 'csv-to-json'))
             ->assertSee(route('tools.file-converter.page', 'png-to-jpg'))

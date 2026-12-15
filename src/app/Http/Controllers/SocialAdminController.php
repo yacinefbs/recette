@@ -224,6 +224,13 @@ class SocialAdminController extends Controller
                 'image' => asset('assets/images/social/cooking-converter-og.jpg'),
                 'message' => "Cups, grams, tablespoons or oven temperatures? 🥄\n\nConvert common kitchen measurements and temperature units with TopicTrail’s free Cooking Converter.\n\nOpen the Cooking Converter:",
             ],
+            'file-converter' => [
+                'title' => 'File Converter',
+                'description' => 'Convert supported CSV, JSON, XML, PNG and JPG files with a quick browser-based workflow.',
+                'url' => route('tools.file-converter'),
+                'image' => asset('assets/images/social/file-converter-og.jpg'),
+                'message' => "Need to convert a file? 📄\n\nConvert CSV to JSON, JSON to CSV, XML to JSON, PNG to JPG, or JPG to PNG with TopicTrail’s free File Converter. Uploaded files are processed for the request and are not intentionally saved to public storage.\n\nTry the File Converter:",
+            ],
             'nutrition-calculator' => [
                 'title' => 'Nutrition Calculator',
                 'description' => 'Estimate nutrition for recipe ingredients and serving sizes.',

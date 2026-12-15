@@ -170,6 +170,9 @@ class SocialAdminTest extends TestCase
             ->assertSee(asset('assets/images/social/air-fryer-calculator-og.jpg'))
             ->assertSee(route('social.tools.publish', 'pantry-inventory'))
             ->assertSee(route('social.tools.publish', 'cooking-converter'))
+            ->assertSee(route('social.tools.publish', 'file-converter'))
+            ->assertSee(route('tools.file-converter'))
+            ->assertSee(asset('assets/images/social/file-converter-og.jpg'))
             ->assertSee(route('social.tools.publish', 'nutrition-calculator'))
             ->assertSee(route('social.tools.publish', 'what-can-i-cook'))
             ->assertSee(route('social.tools.publish', 'ingredient-substitution'))
@@ -180,8 +183,8 @@ class SocialAdminTest extends TestCase
             ->assertSee(asset('images/og/og-carbon-footprint.jpg'))
             ->assertSee('Make the week’s meals easier to plan.');
 
-        $this->assertSame(14, substr_count($response->getContent(), 'class="js-tool-fb-form"'));
-        $this->assertSame(14, substr_count($response->getContent(), 'class="btn btn--ghost js-open-schedule"'));
+        $this->assertSame(15, substr_count($response->getContent(), 'class="js-tool-fb-form"'));
+        $this->assertSame(15, substr_count($response->getContent(), 'class="btn btn--ghost js-open-schedule"'));
         $this->assertSame(5, substr_count($response->getContent(), 'data-delay-minutes='));
         $response->assertSee('nextDelayMinutes = 35', false)
             ->assertSee('minutes += 5', false)
@@ -229,6 +232,27 @@ class SocialAdminTest extends TestCase
         Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/page-123/feed')
             && $request['link'] === route('tools.carbon-footprint-calculator')
             && $request['message'] === 'Estimate your carbon footprint with sourced factors.'
+            && $request['access_token'] === 'secret-page-token');
+    }
+
+    public function test_file_converter_can_be_published_from_tool_promotions(): void
+    {
+        config(['services.facebook.page_id' => 'page-123', 'services.facebook.page_token' => 'secret-page-token']);
+        Http::fake(['graph.facebook.com/*' => Http::response(['id' => 'page-123_file-converter-post'])]);
+
+        $this->actingAs(User::factory()->create())
+            ->postJson(route('social.tools.publish', 'file-converter'), [
+                'message' => 'Convert supported files with TopicTrail.',
+            ])
+            ->assertOk()
+            ->assertJson([
+                'ok' => true,
+                'message' => '"File Converter" posted to Facebook.',
+            ]);
+
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/page-123/feed')
+            && $request['link'] === route('tools.file-converter')
+            && $request['message'] === 'Convert supported files with TopicTrail.'
             && $request['access_token'] === 'secret-page-token');
     }
 
