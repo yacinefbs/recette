@@ -5,6 +5,7 @@ use App\Http\Controllers\BakingCalculatorController;
 use App\Http\Controllers\CarbonFootprintController;
 use App\Http\Controllers\CookingGuideController;
 use App\Http\Controllers\ElectricityCalculatorController;
+use App\Http\Controllers\FileConverterController;
 use App\Http\Controllers\FuelCostCalculatorController;
 use App\Http\Controllers\HolidayCalendarController;
 use App\Http\Controllers\HomeController;
@@ -118,6 +119,16 @@ Route::prefix('weekly-meal-planner')->name('meal-planner.')->group(function () {
         Route::post('/shopping-list', [WeeklyMealPlannerController::class, 'shoppingList'])->name('shopping-list');
     });
 });
+
+Route::get('/tools/file-converter', [FileConverterController::class, 'index'])->name('tools.file-converter');
+Route::get('/tools/{converter}', [FileConverterController::class, 'page'])
+    ->whereIn('converter', app(\App\Services\FileConversion\FileConversionService::class)->pageSlugs())
+    ->name('tools.file-converter.page');
+Route::post('/tools/file-converter/{converter}/convert', [FileConverterController::class, 'convert'])
+    ->whereIn('converter', array_keys(config('file-converter.conversions', [])))
+    ->middleware('throttle:15,1')
+    ->name('tools.file-converter.convert');
+
 Route::prefix('social-admin')->name('social.')->group(function () {
     Route::get('/login', [SocialAdminController::class, 'loginForm'])->name('login');
     Route::post('/login', [SocialAdminController::class, 'login'])->middleware('throttle:5,1')->name('login.submit');

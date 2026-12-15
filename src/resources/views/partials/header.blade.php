@@ -38,6 +38,7 @@
                                                     <li><a href="{{ route('tools.ingredient-substitution') }}">Ingredient Substitutions</a></li>
                                                     <li><a href="{{ route('tools.working-days-calculator') }}">Working Days Calculator</a></li>
                                                     <li><a href="{{ route('tools.carbon-footprint-calculator') }}">Carbon Footprint Calculator</a></li>
+                                                    <li><a href="{{ route('tools.file-converter') }}">File Converter</a></li>
                                                 </ul>
                                             </li>
                                             <li><a href="{{ route('pages.show', 'about') }}">About</a></li>

@@ -5,7 +5,8 @@
     <p>This policy explains what information {{ $site }} ("we", "us") collects when you visit this website and how it is used.</p>
 
     <h2 class="h4 mt-4">Information we collect</h2>
-    <p>We do not ask you to create an account and we do not collect personal data through forms. Our servers may log technical data such as IP address, browser type, pages visited and date/time of the request, for security and statistics purposes.</p>
+    <p>We do not ask you to create an account. Our servers may log technical data such as IP address, browser type, pages visited and date/time of the request, for security and statistics purposes. If you use File Converter, the file you choose is sent to our server and processed to return the requested format. The current tool accepts one file up to 2 MB at a time. Files are processed from a temporary upload and in memory; the converter does not save them to public storage, a database or conversion history. The temporary upload is removed by PHP after the request. Do not upload files containing information you do not want processed by the service.</p>
+    <p>File-converter analytics events contain only the converter identifier and event type; they do not include file names or file contents.</p>
 
     <h2 class="h4 mt-4">Cookies and similar technologies</h2>
     <p>We use cookies and similar technologies, mainly from third-party services described below, to measure audience and display advertising. Where required by law (for example in the European Economic Area and the United Kingdom), these cookies are only used with your consent.</p>

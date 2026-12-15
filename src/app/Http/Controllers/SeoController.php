@@ -6,6 +6,7 @@ use App\Models\CookingGuide;
 use App\Models\CookingGuideCategory;
 use App\Models\Recipe;
 use App\Services\IngredientSubstitutionService;
+use App\Services\FileConversion\FileConversionService;
 use App\Support\Categories;
 use Illuminate\Support\Carbon;
 
@@ -57,6 +58,7 @@ class SeoController extends Controller
             .'- [Nutrition Calculator]('.route('tools.nutrition-calculator')."): estimate calories, protein, carbs and fat per serving\n"
             .'- [What Can I Cook?]('.route('tools.what')."): find recipes from the ingredients you have\n"
             .'- [Ingredient Substitution Tool]('.route('tools.ingredient-substitution')."): find substitutes with ratios for missing ingredients\n"
+            .'- [File Converter]('.route('tools.file-converter')."): convert supported image and structured data files online\n"
             .'- [Editorial policy]('.route('pages.show', 'editorial-policy')."): sources, credits, corrections\n"
             .'- [About]('.route('pages.show', 'about')."): who we are\n"
             .'- [Contact]('.route('pages.show', 'contact')."): $email\n\n"
@@ -112,8 +114,19 @@ class SeoController extends Controller
             route('tools.household-carbon-calculator'), route('tools.personal-carbon-footprint'),
             route('tools.pantry-inventory'), route('tools.converter'),
             route('tools.nutrition-calculator'), route('tools.what'), route('tools.ingredient-substitution'),
+            route('tools.file-converter'),
         ] as $toolUrl) {
             $entries[] = [$toolUrl, null, 'monthly', '0.7'];
+        }
+
+        $fileConversions = app(FileConversionService::class);
+        foreach ($fileConversions->categories() as $slug => $category) {
+            if ($fileConversions->categoryConversions($category['key']) !== []) {
+                $entries[] = [route('tools.file-converter.page', $slug), null, 'monthly', '0.7'];
+            }
+        }
+        foreach ($fileConversions->activeConversions() as $slug => $conversion) {
+            $entries[] = [route('tools.file-converter.page', $slug), null, 'monthly', '0.7'];
         }
 
         foreach (HolidayCalendarController::supportedCountries() as $slug => $country) {
