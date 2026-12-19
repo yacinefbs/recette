@@ -28,7 +28,10 @@
                 <p><strong>Email</strong><span>{{ $owner->email }}</span></p>
                 <p><strong>Account created</strong><span>{{ $owner->created_at->format('M j, Y') }}</span></p>
             </div>
-            <a class="tt-btn tt-btn--primary co-primary mt-3" href="{{ route('car-ownership.account.export') }}">Download my data (JSON)</a>
+            <div class="co-actions mt-3">
+                <a class="tt-btn tt-btn--primary co-primary" href="{{ route('car-ownership.account.export') }}">Download my data (JSON)</a>
+                <form method="post" action="{{ route('car-ownership.logout') }}">@csrf<button class="tt-btn tt-btn--ghost" type="submit">Sign out</button></form>
+            </div>
         </section>
 
         <section class="co-panel mt-4">

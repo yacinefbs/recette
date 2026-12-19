@@ -51,6 +51,26 @@ class CarOwnershipTest extends TestCase
         $this->assertAuthenticatedAs($owner, 'car_ownership');
     }
 
+    public function test_verified_owner_can_find_and_use_sign_out_from_dashboard(): void
+    {
+        $owner = CarOwnershipUser::create([
+            'name' => 'Taylor Driver',
+            'email' => 'taylor@example.test',
+            'password' => 'A-secure-password-2026',
+        ]);
+        $owner->forceFill(['email_verified_at' => now()])->save();
+
+        $this->actingAs($owner, 'car_ownership')
+            ->get(route('car-ownership.dashboard'))
+            ->assertOk()
+            ->assertSee('Sign out');
+
+        $this->post(route('car-ownership.logout'))
+            ->assertRedirect(route('car-ownership.landing'));
+
+        $this->assertGuest('car_ownership');
+    }
+
     public function test_vehicle_records_are_private_to_their_owner(): void
     {
         $owner = CarOwnershipUser::create([

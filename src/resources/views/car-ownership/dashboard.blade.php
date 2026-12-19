@@ -24,6 +24,7 @@
         <div class="co-page-actions">
             <h2>Ownership overview</h2>
             <div class="co-actions">
+                <form method="post" action="{{ route('car-ownership.logout') }}">@csrf<button class="tt-btn tt-btn--ghost" type="submit">Sign out</button></form>
                 <a class="tt-btn tt-btn--ghost" href="{{ route('car-ownership.vehicles.index') }}">My vehicles</a>
                 <a class="tt-btn tt-btn--primary co-primary" href="{{ route('car-ownership.vehicles.create') }}">Add vehicle</a>
             </div>
@@ -81,7 +82,6 @@
             <div class="co-actions">
                 <a class="tt-btn tt-btn--ghost" href="{{ route('car-ownership.account.export') }}">Download my data</a>
                 <a class="tt-btn tt-btn--ghost" href="{{ route('car-ownership.account.index') }}">Account settings</a>
-                <form method="post" action="{{ route('car-ownership.logout') }}">@csrf<button class="tt-btn tt-btn--ghost" type="submit">Sign out</button></form>
             </div>
             <p class="co-muted mt-3">Vehicle information and records are private to your account. You can export your records or delete your account at any time.</p>
         </section>
