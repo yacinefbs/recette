@@ -12,7 +12,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->redirectGuestsTo('/social-admin/login');
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('car-ownership/*')
+            ? route('car-ownership.login')
+            : route('social.login'));
         $middleware->validateCsrfTokens(except: ['mcp']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

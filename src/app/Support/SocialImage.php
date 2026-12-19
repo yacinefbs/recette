@@ -32,6 +32,7 @@ class SocialImage
         'what-can-i-cook' => 'what-can-i-cook',
         'tools/ingredient-substitution' => 'ingredient-substitution',
         'editorial-policy' => 'editorial-policy',
+        'car-ownership' => 'car-ownership-assistant',
     ];
 
     /** @return array{url:string,width:int,height:int,type:string}|null */

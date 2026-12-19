@@ -20,6 +20,8 @@ class HomePageTest extends TestCase
             ->assertSee('Calculators')
             ->assertSee('Cooking &amp; Recipes', false)
             ->assertSee('More Tools &amp; Resources', false)
+            ->assertSee('Car Ownership Assistant')
+            ->assertSee(route('car-ownership.landing'))
             ->assertSee(route('tools.file-converter'))
             ->assertSee(route('tools.carbon-footprint-calculator'))
             ->assertSee('The carbon calculator uses UK factors.')

@@ -247,6 +247,14 @@ class HomeController extends Controller
                 'url' => '#more-tools',
                 'tools' => [
                     [
+                        'title' => 'Car Ownership Assistant',
+                        'description' => 'Track vehicle expenses, fuel, maintenance and ownership costs in a private account.',
+                        'url' => route('car-ownership.landing'),
+                        'icon' => 'fa-car',
+                        'keywords' => 'car vehicle ownership expenses fuel maintenance mileage cost',
+                        'featured' => false,
+                    ],
+                    [
                         'title' => 'Cooking Tips & Guides',
                         'description' => 'Explore practical guides, ingredient advice and kitchen techniques.',
                         'url' => route('cooking-tips.index'),

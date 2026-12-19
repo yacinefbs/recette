@@ -3,6 +3,14 @@
 use App\Http\Controllers\AirFryerCalculatorController;
 use App\Http\Controllers\BakingCalculatorController;
 use App\Http\Controllers\CarbonFootprintController;
+use App\Http\Controllers\CarOwnershipAccountController;
+use App\Http\Controllers\CarOwnershipAuthController;
+use App\Http\Controllers\CarOwnershipController;
+use App\Http\Controllers\CarOwnershipDashboardController;
+use App\Http\Controllers\CarOwnershipExpenseController;
+use App\Http\Controllers\CarOwnershipFuelController;
+use App\Http\Controllers\CarOwnershipMaintenanceController;
+use App\Http\Controllers\CarOwnershipVehicleController;
 use App\Http\Controllers\CookingGuideController;
 use App\Http\Controllers\ElectricityCalculatorController;
 use App\Http\Controllers\FileConverterController;
@@ -21,6 +29,7 @@ use App\Http\Controllers\SocialAdminController;
 use App\Http\Controllers\ToolController;
 use App\Http\Controllers\WeeklyMealPlannerController;
 use App\Http\Controllers\WorkingDaysController;
+use App\Services\FileConversion\FileConversionService;
 use App\Support\Categories;
 use Illuminate\Support\Facades\Route;
 
@@ -33,6 +42,70 @@ Route::get('/sitemap.xml', [SeoController::class, 'sitemap']);
 Route::get('/.well-known/mcp/server-card.json', [McpController::class, 'card'])->name('mcp.card');
 Route::post('/mcp', [McpController::class, 'handle'])->middleware('throttle:60,1')->name('mcp.handle');
 Route::get('/mcp', fn () => response('Use POST (MCP Streamable HTTP).', 405, ['Allow' => 'POST']));
+
+Route::prefix('car-ownership')->name('car-ownership.')->group(function () {
+    Route::get('/', [CarOwnershipController::class, 'index'])->name('landing');
+    Route::get('/cost-calculator', [CarOwnershipController::class, 'costCalculator'])->name('cost-calculator');
+    Route::post('/cost-calculator', [CarOwnershipController::class, 'calculateCost'])
+        ->middleware('throttle:30,1')->name('cost-calculator.calculate');
+
+    Route::middleware('guest:car_ownership')->group(function () {
+        Route::get('/register', [CarOwnershipAuthController::class, 'registerForm'])->name('register');
+        Route::post('/register', [CarOwnershipAuthController::class, 'register'])
+            ->middleware('throttle:5,1')->name('register.submit');
+        Route::get('/login', [CarOwnershipAuthController::class, 'loginForm'])->name('login');
+        Route::post('/login', [CarOwnershipAuthController::class, 'login'])
+            ->middleware('throttle:5,1')->name('login.submit');
+        Route::get('/forgot-password', [CarOwnershipAuthController::class, 'forgotPasswordForm'])->name('password.request');
+        Route::post('/forgot-password', [CarOwnershipAuthController::class, 'sendPasswordResetLink'])
+            ->middleware('throttle:5,1')->name('password.email');
+        Route::get('/reset-password/{token}', [CarOwnershipAuthController::class, 'resetPasswordForm'])->name('password.reset');
+        Route::post('/reset-password', [CarOwnershipAuthController::class, 'resetPassword'])
+            ->middleware('throttle:5,1')->name('password.update');
+    });
+
+    Route::post('/logout', [CarOwnershipAuthController::class, 'logout'])
+        ->middleware('auth:car_ownership')->name('logout');
+
+    Route::middleware(['auth:car_ownership', 'verified:car_ownership'])->group(function () {
+        Route::get('/dashboard', [CarOwnershipDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/account', [CarOwnershipAccountController::class, 'index'])->name('account.index');
+        Route::get('/vehicles', [CarOwnershipVehicleController::class, 'index'])->name('vehicles.index');
+        Route::get('/vehicles/create', [CarOwnershipVehicleController::class, 'create'])->name('vehicles.create');
+        Route::post('/vehicles/decode-vin', [CarOwnershipVehicleController::class, 'decodeVin'])
+            ->middleware('throttle:10,1')->name('vehicles.decode-vin');
+        Route::post('/vehicles', [CarOwnershipVehicleController::class, 'store'])->name('vehicles.store');
+        Route::get('/vehicles/{vehicle}/edit', [CarOwnershipVehicleController::class, 'edit'])->name('vehicles.edit');
+        Route::patch('/vehicles/{vehicle}', [CarOwnershipVehicleController::class, 'update'])->name('vehicles.update');
+        Route::delete('/vehicles/{vehicle}', [CarOwnershipVehicleController::class, 'destroy'])->name('vehicles.destroy');
+        Route::get('/vehicles/{vehicle}', [CarOwnershipVehicleController::class, 'show'])->name('vehicles.show');
+
+        Route::get('/vehicles/{vehicle}/expenses', [CarOwnershipExpenseController::class, 'index'])->name('vehicles.expenses.index');
+        Route::post('/vehicles/{vehicle}/expenses', [CarOwnershipExpenseController::class, 'store'])->name('vehicles.expenses.store');
+        Route::patch('/vehicles/{vehicle}/expenses/{expense}', [CarOwnershipExpenseController::class, 'update'])->name('vehicles.expenses.update');
+        Route::delete('/vehicles/{vehicle}/expenses/{expense}', [CarOwnershipExpenseController::class, 'destroy'])->name('vehicles.expenses.destroy');
+
+        Route::get('/vehicles/{vehicle}/maintenance', [CarOwnershipMaintenanceController::class, 'index'])->name('vehicles.maintenance.index');
+        Route::post('/vehicles/{vehicle}/maintenance/schedules', [CarOwnershipMaintenanceController::class, 'storeSchedule'])->name('vehicles.maintenance.schedules.store');
+        Route::patch('/vehicles/{vehicle}/maintenance/schedules/{schedule}', [CarOwnershipMaintenanceController::class, 'updateSchedule'])->name('vehicles.maintenance.schedules.update');
+        Route::delete('/vehicles/{vehicle}/maintenance/schedules/{schedule}', [CarOwnershipMaintenanceController::class, 'destroySchedule'])->name('vehicles.maintenance.schedules.destroy');
+        Route::post('/vehicles/{vehicle}/maintenance/records', [CarOwnershipMaintenanceController::class, 'storeRecord'])->name('vehicles.maintenance.records.store');
+
+        Route::get('/vehicles/{vehicle}/fuel', [CarOwnershipFuelController::class, 'index'])->name('vehicles.fuel.index');
+        Route::post('/vehicles/{vehicle}/fuel', [CarOwnershipFuelController::class, 'store'])->name('vehicles.fuel.store');
+        Route::delete('/vehicles/{vehicle}/fuel/{record}', [CarOwnershipFuelController::class, 'destroy'])->name('vehicles.fuel.destroy');
+
+        Route::get('/account/export', [CarOwnershipAccountController::class, 'export'])->name('account.export');
+        Route::delete('/account', [CarOwnershipAccountController::class, 'destroy'])->name('account.destroy');
+    });
+});
+
+Route::get('/car-ownership/verify-email', [CarOwnershipAuthController::class, 'verificationNotice'])
+    ->middleware('auth:car_ownership')->name('verification.notice');
+Route::get('/car-ownership/verify-email/{id}/{hash}', [CarOwnershipAuthController::class, 'verifyEmail'])
+    ->middleware(['auth:car_ownership', 'signed', 'throttle:6,1'])->name('verification.verify');
+Route::post('/car-ownership/email/verification-notification', [CarOwnershipAuthController::class, 'resendVerification'])
+    ->middleware(['auth:car_ownership', 'throttle:6,1'])->name('verification.send');
 
 Route::get('/{slug}', [PageController::class, 'show'])
     ->whereIn('slug', array_keys(PageController::PAGES))
@@ -122,7 +195,7 @@ Route::prefix('weekly-meal-planner')->name('meal-planner.')->group(function () {
 
 Route::get('/tools/file-converter', [FileConverterController::class, 'index'])->name('tools.file-converter');
 Route::get('/tools/{converter}', [FileConverterController::class, 'page'])
-    ->whereIn('converter', app(\App\Services\FileConversion\FileConversionService::class)->pageSlugs())
+    ->whereIn('converter', app(FileConversionService::class)->pageSlugs())
     ->name('tools.file-converter.page');
 Route::post('/tools/file-converter/{converter}/convert', [FileConverterController::class, 'convert'])
     ->whereIn('converter', array_keys(config('file-converter.conversions', [])))
@@ -133,7 +206,7 @@ Route::prefix('social-admin')->name('social.')->group(function () {
     Route::get('/login', [SocialAdminController::class, 'loginForm'])->name('login');
     Route::post('/login', [SocialAdminController::class, 'login'])->middleware('throttle:5,1')->name('login.submit');
 
-    Route::middleware('auth')->group(function () {
+    Route::middleware('auth:web')->group(function () {
         Route::get('/', [SocialAdminController::class, 'index'])->name('index');
         Route::post('/logout', [SocialAdminController::class, 'logout'])->name('logout');
         Route::patch('/advertising/{provider}', [SocialAdminController::class, 'updateAdvertisingProvider'])

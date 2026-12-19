@@ -43,10 +43,11 @@
                                                     @endforeach
                                                 </ul>
                                             </li>
-                                            <li class="has-dropdown {{ request()->is('weekly-meal-planner', 'cooking-tips*', 'about', 'contact') ? 'active-menu' : '' }}"><a href="{{ url('/#more-tools') }}">More</a>
+                                            <li class="has-dropdown {{ request()->is('weekly-meal-planner', 'cooking-tips*', 'car-ownership*', 'about', 'contact') ? 'active-menu' : '' }}"><a href="{{ url('/#more-tools') }}">More</a>
                                                 <ul class="sub-menu">
                                                     <li><a href="{{ route('meal-planner.index') }}">Weekly Meal Planner</a></li>
                                                     <li><a href="{{ route('cooking-tips.index') }}">Cooking Tips &amp; Guides</a></li>
+                                                    <li><a href="{{ route('car-ownership.landing') }}">Car Ownership Assistant</a></li>
                                                     <li><a href="{{ route('pages.show', 'about') }}">About</a></li>
                                                     <li><a href="{{ route('pages.show', 'contact') }}">Contact</a></li>
                                                 </ul>

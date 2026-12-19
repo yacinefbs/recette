@@ -20,7 +20,7 @@ class SocialAdminController extends Controller
 {
     public function loginForm()
     {
-        return Auth::check() ? redirect()->route('social.index') : view('social.login');
+        return Auth::guard('web')->check() ? redirect()->route('social.index') : view('social.login');
     }
 
     public function login(Request $request)
@@ -30,7 +30,7 @@ class SocialAdminController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt($credentials)) {
+        if (! Auth::guard('web')->attempt($credentials)) {
             return back()->withInput($request->only('email'))->withErrors(['email' => 'Invalid credentials.']);
         }
 
@@ -41,7 +41,7 @@ class SocialAdminController extends Controller
 
     public function logout(Request $request)
     {
-        Auth::logout();
+        Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
@@ -279,6 +279,13 @@ class SocialAdminController extends Controller
                 'url' => route('tools.carbon-footprint-calculator'),
                 'image' => asset('images/og/og-carbon-footprint.jpg'),
                 'message' => "Want to understand your carbon footprint? 🌱\n\nEstimate emissions from electricity, heating, car travel, and flights using published UK Government 2026 factors. See the sources and methodology behind your results with TopicTrail’s free calculator.\n\nTry the Carbon Footprint Calculator:",
+            ],
+            'car-ownership-assistant' => [
+                'title' => 'Car Ownership Assistant',
+                'description' => 'Track vehicle expenses, fuel, maintenance and ownership costs in a private account.',
+                'url' => route('car-ownership.landing'),
+                'image' => asset('assets/images/social/car-ownership-assistant-og.jpg'),
+                'message' => "Know what your car really costs to own. 🚗\n\nKeep track of vehicle expenses, fuel, maintenance and ownership costs in one place. Create a separate private account to save your records, or try the cost calculator without signing in.\n\nExplore the Car Ownership Assistant:",
             ],
         ];
     }

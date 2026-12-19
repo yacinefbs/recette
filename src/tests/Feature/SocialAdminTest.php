@@ -226,10 +226,13 @@ class SocialAdminTest extends TestCase
             ->assertSee(route('social.tools.publish', 'carbon-footprint-calculator'))
             ->assertSee(route('tools.carbon-footprint-calculator'))
             ->assertSee(asset('images/og/og-carbon-footprint.jpg'))
+            ->assertSee(route('social.tools.publish', 'car-ownership-assistant'))
+            ->assertSee(route('car-ownership.landing'))
+            ->assertSee(asset('assets/images/social/car-ownership-assistant-og.jpg'))
             ->assertSee('Make the week’s meals easier to plan.');
 
-        $this->assertSame(15, substr_count($response->getContent(), 'class="js-tool-fb-form"'));
-        $this->assertSame(15, substr_count($response->getContent(), 'class="btn btn--ghost js-open-schedule"'));
+        $this->assertSame(16, substr_count($response->getContent(), 'class="js-tool-fb-form"'));
+        $this->assertSame(16, substr_count($response->getContent(), 'class="btn btn--ghost js-open-schedule"'));
         $this->assertSame(5, substr_count($response->getContent(), 'data-delay-minutes='));
         $response->assertSee('nextDelayMinutes = 35', false)
             ->assertSee('minutes += 5', false)
@@ -277,6 +280,27 @@ class SocialAdminTest extends TestCase
         Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/page-123/feed')
             && $request['link'] === route('tools.carbon-footprint-calculator')
             && $request['message'] === 'Estimate your carbon footprint with sourced factors.'
+            && $request['access_token'] === 'secret-page-token');
+    }
+
+    public function test_car_ownership_assistant_can_be_published_from_tool_promotions(): void
+    {
+        config(['services.facebook.page_id' => 'page-123', 'services.facebook.page_token' => 'secret-page-token']);
+        Http::fake(['graph.facebook.com/*' => Http::response(['id' => 'page-123_car-ownership-post'])]);
+
+        $this->actingAs(User::factory()->create())
+            ->postJson(route('social.tools.publish', 'car-ownership-assistant'), [
+                'message' => 'Track vehicle costs, fuel and maintenance with TopicTrail.',
+            ])
+            ->assertOk()
+            ->assertJson([
+                'ok' => true,
+                'message' => '"Car Ownership Assistant" posted to Facebook.',
+            ]);
+
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/page-123/feed')
+            && $request['link'] === route('car-ownership.landing')
+            && $request['message'] === 'Track vehicle costs, fuel and maintenance with TopicTrail.'
             && $request['access_token'] === 'secret-page-token');
     }
 
