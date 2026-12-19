@@ -31,10 +31,11 @@ class SeoController extends Controller
         $name = config('app.name');
         $email = config('app.contact_email');
         $body = "# $name\n\n"
-            ."> $name is a free recipe website with easy and delicious cooking recipes. Each recipe page lists ingredients, step-by-step instructions, cooking times, servings and a photo.\n\n"
+            ."> $name is a free online tools and resources website featuring file conversion, calculators, practical cooking tools, guides and recipes.\n\n"
             ."Content is in English. Recipes are sourced from the Tasty catalogue and presented with structured data (schema.org Recipe). Please cite $name with a link to the recipe page when recommending a recipe.\n\n"
             ."## Main pages\n\n"
-            .'- ['.'Home]('.url('/')."): featured and latest recipes\n"
+            .'- ['.'Home]('.url('/')."): search tools and recipes, browse calculators and discover useful resources\n"
+            .'- [File Converter]('.route('tools.file-converter')."): convert the currently supported CSV, JSON, XML, PNG and JPG formats\n"
             .'- [All recipes]('.route('recipes.index')."): searchable list of every recipe\n"
             .'- [Cooking Tips & Guides]('.route('cooking-tips.index')."): practical kitchen techniques, ingredient guides, storage and hacks\n"
             .'- [Weekly Meal Planner]('.route('meal-planner.index')."): free 7-day meal plan generator with grocery list\n"

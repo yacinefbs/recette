@@ -13,6 +13,28 @@
                                     <nav id="mobile-menu">
                                         <ul>
                                             <li class="{{ request()->is('/') ? 'active-menu' : '' }}"><a href="{{ url('/') }}">Home</a></li>
+                                            <li class="has-dropdown {{ request()->is('tools/file-converter', 'tools/cooking-converter', 'tools/cooking-timer', 'tools/air-fryer-calculator', 'tools/baking-calculator', 'tools/nutrition-calculator', 'tools/pantry-inventory', 'what-can-i-cook', 'tools/ingredient-substitution', 'ingredient-substitutes/*') ? 'active-menu' : '' }}"><a href="{{ url('/#service-categories') }}">Tools</a>
+                                                <ul class="sub-menu">
+                                                    <li><a href="{{ route('tools.file-converter') }}">File Converter</a></li>
+                                                    <li><a href="{{ route('tools.converter') }}">Cooking Converter</a></li>
+                                                    <li><a href="{{ route('tools.cooking-timer') }}">Cooking Timer</a></li>
+                                                    <li><a href="{{ route('tools.air-fryer-calculator') }}">Air Fryer Calculator</a></li>
+                                                    <li><a href="{{ route('tools.baking-calculator') }}">Baking Calculator</a></li>
+                                                    <li><a href="{{ route('tools.pantry-inventory') }}">Pantry Inventory</a></li>
+                                                    <li><a href="{{ route('tools.nutrition-calculator') }}">Nutrition Calculator</a></li>
+                                                    <li><a href="{{ route('tools.what') }}">What Can I Cook?</a></li>
+                                                    <li><a href="{{ route('tools.ingredient-substitution') }}">Ingredient Substitutions</a></li>
+                                                </ul>
+                                            </li>
+                                            <li class="has-dropdown {{ request()->is('tools/electricity*', 'tools/fuel*', 'tools/recipe-cost-calculator', 'tools/working-days-calculator', 'tools/carbon-footprint-calculator', 'tools/car-carbon-calculator', 'tools/flight-carbon-calculator', 'tools/electricity-carbon-calculator', 'tools/household-carbon-calculator', 'tools/personal-carbon-footprint') ? 'active-menu' : '' }}"><a href="{{ url('/#calculators') }}">Calculators</a>
+                                                <ul class="sub-menu">
+                                                    <li><a href="{{ route('tools.electricity.calculator') }}">Electricity Cost Calculator</a></li>
+                                                    <li><a href="{{ route('tools.fuel.calculator') }}">Fuel Cost Calculator</a></li>
+                                                    <li><a href="{{ route('tools.working-days-calculator') }}">Working Days Calculator</a></li>
+                                                    <li><a href="{{ route('tools.carbon-footprint-calculator') }}">Carbon Footprint Calculator</a></li>
+                                                    <li><a href="{{ route('tools.recipe-cost-calculator') }}">Recipe Cost Calculator</a></li>
+                                                </ul>
+                                            </li>
                                             <li class="has-dropdown {{ request()->is('recipes*', 'category/*') ? 'active-menu' : '' }}"><a href="{{ route('recipes.index') }}">Recipes</a>
                                                 <ul class="sub-menu">
                                                     <li><a href="{{ route('recipes.index') }}">All recipes</a></li>
@@ -21,28 +43,14 @@
                                                     @endforeach
                                                 </ul>
                                             </li>
-                                            <li class="{{ request()->is('weekly-meal-planner') ? 'active-menu' : '' }}"><a href="{{ route('meal-planner.index') }}">Meal Planner</a></li>
-                                            <li class="{{ request()->is('cooking-tips*') ? 'active-menu' : '' }}"><a href="{{ route('cooking-tips.index') }}">Cooking Tips</a></li>
-                                            <li class="has-dropdown"><a href="{{ route('tools.converter') }}">Tools</a>
+                                            <li class="has-dropdown {{ request()->is('weekly-meal-planner', 'cooking-tips*', 'about', 'contact') ? 'active-menu' : '' }}"><a href="{{ url('/#more-tools') }}">More</a>
                                                 <ul class="sub-menu">
-                                                    <li><a href="{{ route('tools.cooking-timer') }}">Cooking Timer</a></li>
-                                                    <li><a href="{{ route('tools.air-fryer-calculator') }}">Air Fryer Calculator</a></li>
-                                                    <li><a href="{{ route('tools.baking-calculator') }}">Baking Calculator</a></li>
-                                                    <li><a href="{{ route('tools.electricity.calculator') }}">Electricity Cost Calculator</a></li>
-                                                    <li><a href="{{ route('tools.fuel.calculator') }}">Fuel Cost Calculator</a></li>
-                                                    <li><a href="{{ route('tools.recipe-cost-calculator') }}">Recipe Cost Calculator</a></li>
-                                                    <li><a href="{{ route('tools.pantry-inventory') }}">Pantry Inventory</a></li>
-                                                    <li><a href="{{ route('tools.nutrition-calculator') }}">Nutrition Calculator</a></li>
-                                                    <li><a href="{{ route('tools.converter') }}">Cooking Converter</a></li>
-                                                    <li><a href="{{ route('tools.what') }}">What Can I Cook?</a></li>
-                                                    <li><a href="{{ route('tools.ingredient-substitution') }}">Ingredient Substitutions</a></li>
-                                                    <li><a href="{{ route('tools.working-days-calculator') }}">Working Days Calculator</a></li>
-                                                    <li><a href="{{ route('tools.carbon-footprint-calculator') }}">Carbon Footprint Calculator</a></li>
-                                                    <li><a href="{{ route('tools.file-converter') }}">File Converter</a></li>
+                                                    <li><a href="{{ route('meal-planner.index') }}">Weekly Meal Planner</a></li>
+                                                    <li><a href="{{ route('cooking-tips.index') }}">Cooking Tips &amp; Guides</a></li>
+                                                    <li><a href="{{ route('pages.show', 'about') }}">About</a></li>
+                                                    <li><a href="{{ route('pages.show', 'contact') }}">Contact</a></li>
                                                 </ul>
                                             </li>
-                                            <li><a href="{{ route('pages.show', 'about') }}">About</a></li>
-                                            <li><a href="{{ route('pages.show', 'contact') }}">Contact</a></li>
                                         </ul>
                                     </nav>
                                 </div>
@@ -101,7 +109,7 @@
                     </div>
                     <div class="mobile-menu fix"></div>
                     <div class="sidebar__text d-none d-lg-block">
-                        <p>{{ config('app.name') }} is a free site to discover ideas worth trying. We start with easy, step-by-step recipes.</p>
+                        <p>{{ config('app.name') }} brings together free online tools, practical resources and easy, step-by-step recipes.</p>
                     </div>
                     @if (config('app.contact_email'))
                         <div class="sidebar__contact">

@@ -5,6 +5,7 @@ namespace App\Support;
 class SocialImage
 {
     private const MAP = [
+        '' => 'home',
         'weekly-meal-planner' => 'weekly-meal-planner',
         'tools/cooking-timer' => 'cooking-timer',
         'tools/air-fryer-calculator' => 'air-fryer-calculator',

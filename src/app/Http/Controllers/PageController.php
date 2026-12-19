@@ -20,7 +20,7 @@ class PageController extends Controller
         $title = self::PAGES[$slug];
 
         $descriptions = [
-            'about' => "Learn more about $site, a cooking recipe website with ingredients, detailed steps and preparation times.",
+            'about' => "Learn more about $site, a free website with online tools, practical resources, recipes and cooking guides.",
             'contact' => "Contact the $site team for questions, suggestions or content requests.",
             'privacy-policy' => "How $site collects, uses and protects your data, including cookies, Google Analytics and Google AdSense.",
             'terms' => "Terms of use of $site.",

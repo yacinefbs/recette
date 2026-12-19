@@ -30,7 +30,7 @@
 
     <!-- Main Style CSS -->
     <link rel="stylesheet" href="/assets/css/style.css">
-    <link rel="stylesheet" href="/assets/css/topictrail.css?v=3">
+    <link rel="stylesheet" href="/assets/css/topictrail.css?v=4">
 
 
     <!--====== Use the minified version files listed below for better performance and remove the files listed above ======-->
@@ -68,24 +68,165 @@
 @verbatim
 
         <div class="body-overlay"></div>
+@endverbatim
 
-        <section class="tt-hero">
+        <main class="tt-home-portal">
+        <section class="tt-hero tt-hero--portal">
             <div class="container">
-                <span class="tt-eyebrow">Easy &amp; delicious recipes</span>
-                <h1>What are we <span>cooking</span> today?</h1>
-                <p class="tt-lead">Browse photo-rich recipes with clear ingredients and step-by-step instructions, then plan your whole week in one click.</p>
-                <form class="tt-search" method="GET" action="/recipes" role="search">
-                    <input type="text" name="q" placeholder="Search recipes: chicken, pasta, brownies..." aria-label="Search recipes" maxlength="100">
+                <span class="tt-eyebrow">Free Online Tools &amp; Useful Resources</span>
+                <h1>Useful tools for <span>everyday life</span></h1>
+                <p class="tt-lead">Convert supported files, calculate costs, plan meals and find practical resources — all in one place.</p>
+                <form class="tt-search" method="GET" action="{{ url('/') }}" role="search">
+                    <label class="sr-only" for="home-search">Search tools and recipes</label>
+                    <input id="home-search" type="search" name="q" value="{{ $searchTerm }}" placeholder="Search tools and recipes..." aria-label="Search tools and recipes" maxlength="100">
                     <button type="submit">Search</button>
                 </form>
                 <div class="tt-hero-actions">
-                    <a class="tt-btn tt-btn--primary" href="/weekly-meal-planner">Weekly Meal Planner</a>
-                    <a class="tt-btn tt-btn--ghost" href="/what-can-i-cook">What can I cook?</a>
-                    <a class="tt-btn tt-btn--ghost" href="/tools/cooking-converter">Cooking converter</a>
+                    <a class="tt-btn tt-btn--primary" href="#service-categories">Explore tools</a>
+                    <a class="tt-btn tt-btn--ghost" href="{{ route('recipes.index') }}">Browse recipes</a>
                 </div>
             </div>
         </section>
 
+        @if ($searchTerm !== '')
+            <section class="tt-home-section tt-home-search-results" aria-live="polite">
+                <div class="container">
+                    <div class="tt-home-section__heading">
+                        <span class="tt-eyebrow">Search</span>
+                        <h2>Results for “{{ $searchTerm }}”</h2>
+                    </div>
+                    @if (count($toolResults))
+                        <h3 class="tt-home-subheading">Tools &amp; resources</h3>
+                        <div class="tt-home-grid">
+                            @foreach ($toolResults as $tool)
+                                <a class="tt-home-card" href="{{ $tool['url'] }}">
+                                    <span class="tt-home-card__icon"><i class="fas {{ $tool['icon'] }}" aria-hidden="true"></i></span>
+                                    <span class="tt-home-card__eyebrow">{{ $tool['group'] }}</span>
+                                    <strong>{{ $tool['title'] }}</strong>
+                                    <span>{{ $tool['description'] }}</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    @endif
+                    @if ($recipeResults->isNotEmpty())
+                        <h3 class="tt-home-subheading">Recipes</h3>
+                        <div class="tt-home-link-list">
+                            @foreach ($recipeResults as $recipe)
+                                <a href="{{ route('recipes.show', $recipe) }}">{{ $recipe->name }} <span aria-hidden="true">&rarr;</span></a>
+                            @endforeach
+                        </div>
+                    @endif
+                    @if (!count($toolResults) && $recipeResults->isEmpty())
+                        <p>No matching tools or recipes found. <a href="{{ route('recipes.index', ['q' => $searchTerm]) }}">Search all recipes</a>.</p>
+                    @endif
+                </div>
+            </section>
+        @endif
+
+        <section class="tt-home-section" id="service-categories">
+            <div class="container">
+                <div class="tt-home-section__heading">
+                    <span class="tt-eyebrow">Explore TopicTrail</span>
+                    <h2>Find the right <span>tool or resource</span></h2>
+                </div>
+                <div class="tt-home-grid tt-home-grid--categories">
+                    @foreach ($serviceGroups as $group)
+                        <a class="tt-home-card tt-home-card--category" href="{{ $group['url'] }}">
+                            <span class="tt-home-card__icon"><i class="fas {{ $group['icon'] }}" aria-hidden="true"></i></span>
+                            <strong>{{ $group['title'] }}</strong>
+                            <span>{{ $group['description'] }}</span>
+                            <span class="tt-home-card__link">Explore <span aria-hidden="true">&rarr;</span></span>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+
+        <section class="tt-home-section tt-home-section--tinted" id="popular-tools">
+            <div class="container">
+                <div class="tt-home-section__heading">
+                    <span class="tt-eyebrow">A good place to start</span>
+                    <h2>Popular <span>tools</span></h2>
+                </div>
+                <div class="tt-home-grid">
+                    @foreach ($popularTools as $tool)
+                        <a class="tt-home-card" href="{{ $tool['url'] }}">
+                            <span class="tt-home-card__icon"><i class="fas {{ $tool['icon'] }}" aria-hidden="true"></i></span>
+                            <strong>{{ $tool['title'] }}</strong>
+                            <span>{{ $tool['description'] }}</span>
+                            <span class="tt-home-card__link">Open tool <span aria-hidden="true">&rarr;</span></span>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+
+        <section class="tt-home-section" id="calculators">
+            <div class="container">
+                <div class="tt-home-section__heading">
+                    <span class="tt-eyebrow">Plan and estimate</span>
+                    <h2>Free online <span>calculators</span></h2>
+                    <p>Practical estimates for energy, travel, dates, food costs and carbon. The carbon calculator uses UK factors.</p>
+                </div>
+                <div class="tt-home-grid">
+                    @foreach ($calculatorTools as $tool)
+                        <a class="tt-home-card" href="{{ $tool['url'] }}">
+                            <span class="tt-home-card__icon"><i class="fas {{ $tool['icon'] }}" aria-hidden="true"></i></span>
+                            <strong>{{ $tool['title'] }}</strong>
+                            <span>{{ $tool['description'] }}</span>
+                            <span class="tt-home-card__link">Open calculator <span aria-hidden="true">&rarr;</span></span>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+
+        <section class="tt-home-section tt-home-section--tinted" id="cooking-tools">
+            <div class="container">
+                <div class="tt-home-section__heading">
+                    <span class="tt-eyebrow">In the kitchen</span>
+                    <h2>Cooking tools &amp; <span>meal planning</span></h2>
+                    <p>Helpful kitchen calculators, ingredient tools and recipe planning in one place.</p>
+                </div>
+                <div class="tt-home-grid">
+                    @foreach ($cookingTools as $tool)
+                        <a class="tt-home-card" href="{{ $tool['url'] }}">
+                            <span class="tt-home-card__icon"><i class="fas {{ $tool['icon'] }}" aria-hidden="true"></i></span>
+                            <strong>{{ $tool['title'] }}</strong>
+                            <span>{{ $tool['description'] }}</span>
+                            <span class="tt-home-card__link">Explore <span aria-hidden="true">&rarr;</span></span>
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+
+        <section class="tt-home-section" id="more-tools">
+            <div class="container">
+                <div class="tt-home-section__heading">
+                    <span class="tt-eyebrow">Learn something useful</span>
+                    <h2>More tools &amp; <span>resources</span></h2>
+                </div>
+                <div class="tt-home-grid">
+                    @foreach ($moreTools as $tool)
+                        <a class="tt-home-card" href="{{ $tool['url'] }}">
+                            <span class="tt-home-card__icon"><i class="fas {{ $tool['icon'] }}" aria-hidden="true"></i></span>
+                            <strong>{{ $tool['title'] }}</strong>
+                            <span>{{ $tool['description'] }}</span>
+                            <span class="tt-home-card__link">Explore <span aria-hidden="true">&rarr;</span></span>
+                        </a>
+                    @endforeach
+                    <a class="tt-home-card" href="{{ route('recipes.index') }}">
+                        <span class="tt-home-card__icon"><i class="fas fa-utensils" aria-hidden="true"></i></span>
+                        <strong>Browse all recipes</strong>
+                        <span>Explore recipes with ingredients and step-by-step instructions.</span>
+                        <span class="tt-home-card__link">View recipes <span aria-hidden="true">&rarr;</span></span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+@verbatim
         <!-- Course Start -->
         <div class="section course-section course-section-05 section-padding" style="margin-top:20px">
             <div class="container">
@@ -141,7 +282,7 @@
         <div class="section edubin-category-section-06 edubin-category-section-07 section-padding-02" style="margin-top:30px;margin-bottom:80px">
             <div class="container">
                 <div class="section-title2 text-center">
-                    <h2 class="title color-3">Explore by <span>category</span></h2>
+                    <h2 class="title color-3">Explore recipes by <span>category</span></h2>
                 </div>
                 <div class="category-wrap-03">
                     <div class="row">
@@ -175,7 +316,7 @@
         </div>
         <!-- Category End -->
 
-        
+        </main>
         @endverbatim
 @include('partials.adsterra-units')
 @include('partials.footer')

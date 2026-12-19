@@ -36,11 +36,12 @@ class SiteSchema
                     '@id' => $root.'#website',
                     'url' => $root,
                     'name' => config('app.name'),
+                    'description' => 'Free online tools, calculators, practical resources and recipes.',
                     'inLanguage' => 'en',
                     'publisher' => ['@id' => $root.'#organization'],
                     'potentialAction' => [
                         '@type' => 'SearchAction',
-                        'target' => route('recipes.index').'?q={search_term_string}',
+                        'target' => $root.'?q={search_term_string}',
                         'query-input' => 'required name=search_term_string',
                     ],
                 ],

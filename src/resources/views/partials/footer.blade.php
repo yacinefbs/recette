@@ -7,7 +7,7 @@
                             <div class="col-lg-4 col-sm-6">
                                 <div class="footer-widget-about">
                                     <a class="footer-logo" href="{{ url('/') }}"><img src="{{ asset('assets/images/logo-white.svg') }}" alt="{{ config('app.name') }}" width="180" height="40"></a>
-                                    <p>{{ config('app.name') }} is a free site to discover ideas worth trying. We start with easy and delicious recipes: photos, ingredients, detailed steps and preparation times.</p>
+                                    <p>{{ config('app.name') }} brings together free online tools, calculators, practical resources and easy recipes with ingredients and step-by-step instructions.</p>
                                 </div>
                             </div>
                             <div class="col-lg-2 col-sm-6">
@@ -51,7 +51,7 @@
                             <div class="col-lg-3 col-sm-6">
                                 <div class="footer-widget">
                                     <h4 class="footer-widget-title">About</h4>
-                                    <p class="text">Fresh ideas every day, starting with easy recipes. New recipes are added regularly.</p>
+                                    <p class="text">Discover useful tools, practical guides and fresh recipe ideas for everyday life.</p>
                                     @include('partials.social-links', ['wrapClass' => 'footer-social mt-3'])
                                 </div>
                             </div>
