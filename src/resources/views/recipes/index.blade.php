@@ -30,7 +30,7 @@
 
     <!-- Main Style CSS -->
     <link rel="stylesheet" href="/assets/css/style.css">
-    <link rel="stylesheet" href="/assets/css/topictrail.css?v=4">
+    <link rel="stylesheet" href="/assets/css/topictrail.css?v=6">
 
 
     <!--====== Use the minified version files listed below for better performance and remove the files listed above ======-->

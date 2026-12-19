@@ -158,6 +158,9 @@
 .course-btn .btn:hover { transform: translateY(-2px); }
 .header-section .main-menu li:hover > a, .header-section .main-menu li.active > a,
 .header-section .main-menu li a:hover { color: var(--tt-primary-d) !important; }
+@media (min-width: 992px) {
+    .header-section .main-menu > nav > ul > li:last-child > .sub-menu { left: auto; right: 0; }
+}
 .progress-wrap::after { color: var(--tt-primary); }
 .progress-wrap svg.progress-circle path { stroke: var(--tt-primary); }
 .single-course .course-teacher .course-lesson i, .single-course .course-lesson li i { color: var(--tt-primary) !important; }
