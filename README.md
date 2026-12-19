@@ -9,9 +9,13 @@ Use a public application URL and a valid Page token with the required permission
 The form requires at least 10 minutes' notice; Facebook can enforce additional
 scheduling limits or reject a request.
 
-Run the new migration on each deployment:
+Database changes are versioned in `src/database/migrations`. In Docker, the
+container entrypoint attempts pending migrations on startup; check the logs to
+confirm they succeeded. For production database changes, back up the database
+and follow the deployment guide in [`Documentation/`](Documentation/).
 
 ```sh
+cd src
 php artisan migrate --force
 ```
 

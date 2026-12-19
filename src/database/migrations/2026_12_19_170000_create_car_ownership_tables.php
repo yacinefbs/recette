@@ -72,8 +72,8 @@ return new class extends Migration
             $table->unsignedInteger('next_due_mileage')->nullable();
             $table->text('notes')->nullable();
             $table->timestamps();
-            $table->index(['vehicle_id', 'next_due_date']);
-            $table->index(['vehicle_id', 'next_due_mileage']);
+            $table->index(['vehicle_id', 'next_due_date'], 'idx_co_ms_vehicle_due_date');
+            $table->index(['vehicle_id', 'next_due_mileage'], 'idx_co_ms_vehicle_due_mileage');
         });
 
         Schema::create('car_ownership_maintenance_records', function (Blueprint $table) {
@@ -86,7 +86,7 @@ return new class extends Migration
             $table->decimal('cost', 12, 2)->default(0);
             $table->text('notes')->nullable();
             $table->timestamps();
-            $table->index(['vehicle_id', 'service_date']);
+            $table->index(['vehicle_id', 'service_date'], 'idx_co_mr_vehicle_service');
         });
 
         Schema::create('car_ownership_fuel_records', function (Blueprint $table) {
