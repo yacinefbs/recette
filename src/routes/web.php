@@ -136,6 +136,9 @@ Route::prefix('social-admin')->name('social.')->group(function () {
     Route::middleware('auth')->group(function () {
         Route::get('/', [SocialAdminController::class, 'index'])->name('index');
         Route::post('/logout', [SocialAdminController::class, 'logout'])->name('logout');
+        Route::patch('/advertising/{provider}', [SocialAdminController::class, 'updateAdvertisingProvider'])
+            ->whereIn('provider', ['google_adsense', 'adsterra'])
+            ->name('advertising.update');
         Route::post('/recipes/fetch', [SocialAdminController::class, 'fetchRecipes'])->middleware('throttle:30,1')->name('recipes.fetch');
         Route::post('/tools/{tool}/facebook', [SocialAdminController::class, 'publishTool'])
             ->where('tool', '[a-z-]+')->middleware('throttle:20,1')->name('tools.publish');

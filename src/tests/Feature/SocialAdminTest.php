@@ -107,6 +107,51 @@ class SocialAdminTest extends TestCase
             ->assertDontSee('id="recipe-search"');
     }
 
+    public function test_social_admin_can_toggle_advertising_providers_on_the_public_site(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get('/social-admin?section=advertising')
+            ->assertOk()
+            ->assertSee('Advertising providers')
+            ->assertSee('Google AdSense')
+            ->assertSee('Adsterra')
+            ->assertSee('Enabled on the public site');
+
+        $this->assertDatabaseHas('ad_provider_settings', ['provider' => 'google_adsense', 'enabled' => 1]);
+        $this->assertDatabaseHas('ad_provider_settings', ['provider' => 'adsterra', 'enabled' => 1]);
+
+        $this->patch(route('social.advertising.update', 'google_adsense'), ['enabled' => '0'])
+            ->assertRedirect(route('social.index', ['section' => 'advertising']));
+
+        $this->get('http://topictrail.me/tools/cooking-timer')
+            ->assertOk()
+            ->assertDontSee('pagead2.googlesyndication.com')
+            ->assertDontSee('adsbygoogle');
+
+        $this->get('http://topictrail.me/')
+            ->assertOk()
+            ->assertSee('assets/js/adsterra.js')
+            ->assertSee('data-adsterra-placement');
+
+        $this->patch(route('social.advertising.update', 'adsterra'), ['enabled' => '0'])
+            ->assertRedirect(route('social.index', ['section' => 'advertising']));
+
+        $this->get('http://topictrail.me/')
+            ->assertOk()
+            ->assertDontSee('assets/js/adsterra.js')
+            ->assertDontSee('data-adsterra-placement')
+            ->assertSee('Advertising is currently disabled.');
+
+        $this->patch(route('social.advertising.update', 'google_adsense'), ['enabled' => '1'])
+            ->assertRedirect(route('social.index', ['section' => 'advertising']));
+
+        $this->get('http://topictrail.me/tools/cooking-timer')
+            ->assertOk()
+            ->assertSee('pagead2.googlesyndication.com');
+    }
+
     public function test_posted_recipe_can_be_reset_for_republishing(): void
     {
         $recipe = $this->recipe();

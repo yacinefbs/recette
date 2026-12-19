@@ -7,8 +7,11 @@
   #tt-consent .tt-accept{background:#ffb800;color:#0d1f4c}
   #tt-consent .tt-reject{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}
 </style>
+@php($advertisingProviderLabels = app(\App\Services\AdProviderSettings::class)->enabledLabels())
 <script>
   (function () {
+    var enabledAdProviders = @json($advertisingProviderLabels);
+
     function save(value) {
       var previous = null;
       try {
@@ -43,7 +46,8 @@
       box.setAttribute('role', 'dialog');
       box.setAttribute('aria-label', 'Cookie consent');
       box.innerHTML =
-        '<p>We use cookies to measure audience and site usage (Google Analytics and Microsoft Clarity) and to show ads (Google AdSense and Adsterra). ' +
+        '<p>We use cookies to measure audience and site usage (Google Analytics and Microsoft Clarity). ' +
+        (enabledAdProviders.length ? 'Advertising cookies may also be used by ' + enabledAdProviders.join(' and ') + '. ' : 'Advertising is currently disabled. ') +
         'You can accept or refuse them. Read our <a href="/privacy-policy">Privacy Policy</a>.</p>' +
         '<div class="tt-btns">' +
         '<button type="button" class="tt-accept">Accept all</button>' +

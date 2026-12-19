@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Recipe;
+use App\Services\AdProviderSettings;
 use App\Services\FacebookPublisher;
 use App\Services\TastyService;
 use Carbon\CarbonImmutable;
@@ -47,11 +48,11 @@ class SocialAdminController extends Controller
         return redirect()->route('social.login');
     }
 
-    public function index(Request $request, FacebookPublisher $facebook)
+    public function index(Request $request, FacebookPublisher $facebook, AdProviderSettings $adProviderSettings)
     {
         $q = trim((string) $request->query('q', ''));
         $status = in_array($request->query('status'), ['pending', 'scheduled', 'posted'], true) ? $request->query('status') : 'pending';
-        $section = in_array($request->query('section'), ['recipes', 'tools'], true) ? $request->query('section') : 'recipes';
+        $section = in_array($request->query('section'), ['recipes', 'tools', 'advertising'], true) ? $request->query('section') : 'recipes';
 
         $recipes = Recipe::query()
             ->select(['id', 'name', 'description', 'image_path', 'posted_facebook', 'facebook_posted_at', 'facebook_post_id', 'facebook_scheduled_at'])
@@ -70,6 +71,7 @@ class SocialAdminController extends Controller
             'section' => $section,
             'facebookReady' => $facebook->isConfigured(),
             'toolPosts' => $this->toolPosts(),
+            'adProviders' => $adProviderSettings->all(),
             'counts' => [
                 'pending' => Recipe::where('posted_facebook', false)->whereNull('facebook_scheduled_at')->count(),
                 'scheduled' => Recipe::where('posted_facebook', false)->whereNotNull('facebook_scheduled_at')->count(),
@@ -77,6 +79,18 @@ class SocialAdminController extends Controller
             ],
             'publisher' => $facebook,
         ]);
+    }
+
+    public function updateAdvertisingProvider(Request $request, string $provider, AdProviderSettings $settings)
+    {
+        abort_unless($settings->supports($provider), 404);
+
+        $data = $request->validate(['enabled' => ['required', 'boolean']]);
+        $enabled = in_array($data['enabled'], [true, 1, '1'], true);
+        $settings->setEnabled($provider, $enabled);
+
+        return redirect()->route('social.index', ['section' => 'advertising'])
+            ->with('status', $settings->label($provider).' ads '.($enabled ? 'enabled' : 'disabled').'.');
     }
 
     public function fetchRecipes(TastyService $tasty)

@@ -12,6 +12,9 @@
     <a href="{{ route('social.index', ['section' => 'tools', 'status' => $status, 'q' => $q ?: null]) }}" class="{{ $section === 'tools' ? 'on' : '' }}" @if ($section === 'tools') aria-current="page" @endif>
         Promote TopicTrail tools
     </a>
+    <a href="{{ route('social.index', ['section' => 'advertising']) }}" class="{{ $section === 'advertising' ? 'on' : '' }}" @if ($section === 'advertising') aria-current="page" @endif>
+        Advertising
+    </a>
 </div>
 
 @if ($section === 'recipes')
@@ -66,6 +69,29 @@
             </article>
         @endforeach
     </div>
+</section>
+@endif
+
+@if ($section === 'advertising')
+<section class="card" aria-labelledby="advertising-settings-title">
+    <h2 id="advertising-settings-title" style="margin:0 0 4px;font-size:21px">Advertising providers</h2>
+    <p class="muted" style="margin:0 0 14px">Choose which advertising providers can load on the public site. Your cookie-consent settings continue to apply.</p>
+    @foreach ($adProviders as $provider)
+        <div class="row">
+            <div class="body">
+                <h3>{{ $provider['label'] }}</h3>
+                <p class="muted">{{ $provider['enabled'] ? 'Enabled on the public site' : 'Disabled on the public site' }}</p>
+            </div>
+            <form method="post" action="{{ route('social.advertising.update', $provider['key']) }}">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="enabled" value="{{ $provider['enabled'] ? 0 : 1 }}">
+                <button class="btn {{ $provider['enabled'] ? 'btn--ghost' : '' }}" type="submit">
+                    {{ $provider['enabled'] ? 'Disable' : 'Enable' }}
+                </button>
+            </form>
+        </div>
+    @endforeach
 </section>
 @endif
 

@@ -1,4 +1,5 @@
-@unless (in_array(request()->getHost(), ['localhost', '127.0.0.1', '[::1]'], true))
+@if (! in_array(request()->getHost(), ['localhost', '127.0.0.1', '[::1]'], true)
+    && app(\App\Services\AdProviderSettings::class)->enabled('adsterra'))
     <section class="tt-adsterra" data-adsterra-placement aria-label="Sponsored advertisements">
         <div class="tt-adsterra__content">
             <div class="tt-adsterra__unit tt-adsterra__native" data-adsterra-native>
@@ -12,4 +13,4 @@
         </div>
         <aside class="tt-adsterra__rail" data-adsterra-rail aria-label="Advertisement"></aside>
     </section>
-@endunless
+@endif
