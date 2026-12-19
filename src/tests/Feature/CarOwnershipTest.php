@@ -71,6 +71,47 @@ class CarOwnershipTest extends TestCase
         $this->assertGuest('car_ownership');
     }
 
+    public function test_dashboard_summarizes_ownership_costs_and_recent_vehicle_activity(): void
+    {
+        $owner = CarOwnershipUser::create([
+            'name' => 'Dashboard Owner',
+            'email' => 'dashboard-owner@example.test',
+            'password' => 'A-secure-password-2026',
+        ]);
+        $owner->forceFill(['email_verified_at' => now()])->save();
+        $vehicle = CarOwnershipVehicle::create([
+            'owner_id' => $owner->id,
+            'make' => 'Toyota',
+            'model' => 'Prius',
+            'year' => 2020,
+            'fuel_type' => 'hybrid',
+            'current_mileage' => 20000,
+            'purchase_mileage' => 10000,
+            'purchase_price' => 10000,
+        ]);
+        $vehicle->expenses()->create([
+            'category' => 'maintenance',
+            'amount' => 500,
+            'occurred_on' => today()->toDateString(),
+            'source' => 'manual',
+        ]);
+        $vehicle->maintenanceRecords()->create([
+            'task_name' => 'Oil change',
+            'service_date' => today()->toDateString(),
+            'cost' => 125,
+        ]);
+
+        $this->actingAs($owner, 'car_ownership')
+            ->get(route('car-ownership.dashboard'))
+            ->assertOk()
+            ->assertSee('$10,500.00')
+            ->assertSee('$1.05')
+            ->assertSee('Recent transactions')
+            ->assertSee('Maintenance history')
+            ->assertSee('Oil change')
+            ->assertSee('Overview');
+    }
+
     public function test_vehicle_records_are_private_to_their_owner(): void
     {
         $owner = CarOwnershipUser::create([

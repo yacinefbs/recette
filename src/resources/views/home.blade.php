@@ -30,7 +30,7 @@
 
     <!-- Main Style CSS -->
     <link rel="stylesheet" href="/assets/css/style.css">
-    <link rel="stylesheet" href="/assets/css/topictrail.css?v=4">
+    <link rel="stylesheet" href="/assets/css/topictrail.css?v=5">
 
 
     <!--====== Use the minified version files listed below for better performance and remove the files listed above ======-->
@@ -77,8 +77,8 @@
                 <h1>Useful tools for <span>everyday life</span></h1>
                 <p class="tt-lead">Convert supported files, calculate costs, plan meals and find practical resources — all in one place.</p>
                 <form class="tt-search" method="GET" action="{{ url('/') }}" role="search">
-                    <label class="sr-only" for="home-search">Search tools and recipes</label>
-                    <input id="home-search" type="search" name="q" value="{{ $searchTerm }}" placeholder="Search tools and recipes..." aria-label="Search tools and recipes" maxlength="100">
+                    <label class="sr-only" for="home-search">Search tools, calculators, recipes and resources</label>
+                    <input id="home-search" type="search" name="q" value="{{ $searchTerm }}" placeholder="Search tools, calculators, recipes and resources..." aria-label="Search tools, calculators, recipes and resources" maxlength="100">
                     <button type="submit">Search</button>
                 </form>
                 <div class="tt-hero-actions">

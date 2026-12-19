@@ -1,7 +1,7 @@
 @extends('pages.layout')
 
 @push('head')
-    <link rel="stylesheet" href="{{ asset('assets/css/car-ownership.css?v=1') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/car-ownership.css?v=2') }}">
 @endpush
 
 @section('content')

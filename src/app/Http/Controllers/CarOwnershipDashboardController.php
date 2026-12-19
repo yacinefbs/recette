@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\CarOwnershipExpense;
+use App\Models\CarOwnershipMaintenanceRecord;
 use App\Models\CarOwnershipUser;
 use Illuminate\Http\Request;
 
@@ -15,18 +16,44 @@ class CarOwnershipDashboardController extends Controller
 
         $vehicles = $owner->vehicles()
             ->withCount(['expenses', 'fuelRecords', 'maintenanceSchedules'])
+            ->withSum('expenses', 'amount')
             ->with('maintenanceSchedules')
             ->orderByDesc('created_at')
             ->get();
         $vehicleIds = $vehicles->modelKeys();
-        $totalExpenses = $vehicleIds
-            ? CarOwnershipExpense::whereIn('vehicle_id', $vehicleIds)->sum('amount')
-            : 0;
         $monthlyExpenses = $vehicleIds
             ? CarOwnershipExpense::whereIn('vehicle_id', $vehicleIds)
                 ->whereBetween('occurred_on', [now()->startOfMonth()->toDateString(), now()->toDateString()])
                 ->sum('amount')
             : 0;
+        $totalOwnershipCost = $vehicles->sum(
+            fn ($vehicle) => (float) $vehicle->purchase_price + (float) $vehicle->expenses_sum_amount
+        );
+        $vehiclesWithMileage = $vehicles->filter(
+            fn ($vehicle) => $vehicle->purchase_mileage !== null && $vehicle->current_mileage > $vehicle->purchase_mileage
+        );
+        $milesDriven = $vehiclesWithMileage->sum(fn ($vehicle) => $vehicle->current_mileage - $vehicle->purchase_mileage);
+        $costPerMile = $milesDriven > 0
+            ? $vehiclesWithMileage->sum(
+                fn ($vehicle) => (float) $vehicle->purchase_price + (float) $vehicle->expenses_sum_amount
+            ) / $milesDriven
+            : null;
+        $recentTransactions = $vehicleIds
+            ? CarOwnershipExpense::whereIn('vehicle_id', $vehicleIds)
+                ->with('vehicle')
+                ->orderByDesc('occurred_on')
+                ->orderByDesc('id')
+                ->limit(6)
+                ->get()
+            : collect();
+        $maintenanceHistory = $vehicleIds
+            ? CarOwnershipMaintenanceRecord::whereIn('vehicle_id', $vehicleIds)
+                ->with('vehicle')
+                ->orderByDesc('service_date')
+                ->orderByDesc('id')
+                ->limit(6)
+                ->get()
+            : collect();
 
         $reminders = $vehicles->flatMap(function ($vehicle) {
             return $vehicle->maintenanceSchedules
@@ -55,9 +82,12 @@ class CarOwnershipDashboardController extends Controller
             ],
             'owner' => $owner,
             'vehicles' => $vehicles,
-            'totalExpenses' => (float) $totalExpenses,
             'monthlyExpenses' => (float) $monthlyExpenses,
+            'totalOwnershipCost' => (float) $totalOwnershipCost,
+            'costPerMile' => $costPerMile,
             'reminders' => $reminders,
+            'recentTransactions' => $recentTransactions,
+            'maintenanceHistory' => $maintenanceHistory,
         ]);
     }
 }
