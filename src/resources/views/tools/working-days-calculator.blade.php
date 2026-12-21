@@ -159,9 +159,9 @@
 @endsection
 
 @push('head')
-    <link rel="stylesheet" href="{{ asset('assets/css/working-days-calculator.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/css/working-days-calculator.css?v=2') }}">
 @endpush
 
 @push('scripts')
-    <script src="{{ asset('assets/js/working-days-calculator.js') }}" defer></script>
+    <script src="{{ asset('assets/js/working-days-calculator.js?v=2') }}" defer></script>
 @endpush

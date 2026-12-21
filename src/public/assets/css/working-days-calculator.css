@@ -41,6 +41,8 @@
 .tt-working-days__field textarea:focus,
 .tt-working-days button:focus-visible,
 .tt-working-days a:focus-visible { outline: 3px solid rgba(40, 116, 82, .3); outline-offset: 2px; }
+.tt-working-days .nice-select.open { z-index: 30; }
+.tt-working-days .nice-select .list { max-height: 50vh; overflow-x: hidden; overflow-y: auto; }
 .tt-working-days__fieldset { border: 1px solid var(--wd-border); border-radius: 12px; margin: 1.25rem 0; padding: .9rem 1rem; }
 .tt-working-days__fieldset legend { padding: 0 .35rem; }
 .tt-working-days__weekends { display: flex; flex-wrap: wrap; gap: .55rem; }

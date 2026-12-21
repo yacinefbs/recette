@@ -27,6 +27,11 @@
         return {countryCode: option.value, name: option.textContent};
     });
 
+    if (window.jQuery && window.jQuery.fn.niceSelect
+        && country.nextElementSibling && country.nextElementSibling.classList.contains('nice-select')) {
+        window.jQuery(country).niceSelect('destroy');
+    }
+
     function refreshNiceSelect(select) {
         if (window.jQuery && window.jQuery.fn.niceSelect
             && select.nextElementSibling && select.nextElementSibling.classList.contains('nice-select')) {
