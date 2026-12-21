@@ -10,6 +10,8 @@ class TastyService
 {
     public const BATCH_SIZE = 40;
 
+    public function __construct(private readonly IndexNowService $indexNow) {}
+
     /** Fetches a batch of recipes from the API and saves them to the database. Returns the number of recipes processed. */
     public function import(string $query = ''): int
     {
@@ -30,11 +32,14 @@ class TastyService
             ->json('results', []);
 
         $count = 0;
+        $changedUrls = [];
         foreach ($results as $r) {
-            if ($this->store($r)) {
+            if ($this->store($r, $changedUrls)) {
                 $count++;
             }
         }
+
+        $this->indexNow->submitUrls($changedUrls);
 
         return $count;
     }
@@ -43,6 +48,7 @@ class TastyService
     public function refresh(): int
     {
         $total = 0;
+        $changedUrls = [];
         for ($from = 0; $from < Recipe::count() + self::BATCH_SIZE; $from += self::BATCH_SIZE) {
             $results = Http::baseUrl('https://'.config('services.tasty.host'))
                 ->withHeaders([
@@ -58,14 +64,16 @@ class TastyService
                 break;
             }
             foreach ($results as $r) {
-                $total += $this->store($r, true) ? 1 : 0;
+                $total += $this->store($r, $changedUrls, true) ? 1 : 0;
             }
         }
+
+        $this->indexNow->submitUrls($changedUrls);
 
         return $total;
     }
 
-    private function store(array $r, bool $onlyExisting = false): bool
+    private function store(array $r, array &$changedUrls, bool $onlyExisting = false): bool
     {
         // Entries without instructions (e.g. compilations) are not recipes
         if (empty($r['id']) || empty($r['name']) || empty($r['instructions'])) {
@@ -77,7 +85,9 @@ class TastyService
 
         $nutrition = collect($r['nutrition'] ?? [])->only(['calories', 'carbohydrates', 'fat', 'fiber', 'protein', 'sugar'])->all();
 
-        $recipe = Recipe::updateOrCreate(['tasty_id' => $r['id']], [
+        $recipe = Recipe::firstOrNew(['tasty_id' => $r['id']]);
+        $wasNew = ! $recipe->exists;
+        $recipe->fill([
             'name' => $r['name'],
             'description' => $r['description'] ?? null,
             'thumbnail_url' => $r['thumbnail_url'] ?? null,
@@ -89,6 +99,10 @@ class TastyService
             'sections' => $r['sections'] ?? [],
             'instructions' => $r['instructions'],
         ]);
+        $recipe->save();
+        if ($wasNew || $recipe->wasChanged()) {
+            $changedUrls[] = rtrim((string) config('app.url'), '/').route('recipes.show', $recipe, false);
+        }
         $this->downloadImage($recipe);
 
         return true;

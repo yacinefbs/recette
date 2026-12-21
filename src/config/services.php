@@ -53,6 +53,12 @@ return [
         'timeout' => (int) env('WORKING_DAYS_HOLIDAYS_TIMEOUT', 10),
     ],
 
+    'indexnow' => [
+        'enabled' => (bool) env('INDEXNOW_ENABLED', env('APP_ENV') === 'production'),
+        'key_file' => env('INDEXNOW_KEY_FILE', 'e66b441151fc428482d2eee82fbe2188.txt'),
+        'endpoint' => env('INDEXNOW_ENDPOINT', 'https://api.indexnow.org/indexnow'),
+    ],
+
     'facebook' => [
         'page_id' => env('FACEBOOK_PAGE_ID'),
         'page_token' => env('FACEBOOK_PAGE_TOKEN'),
