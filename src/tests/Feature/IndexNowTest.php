@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use App\Services\IndexNowService;
 use App\Services\TastyService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -94,5 +95,42 @@ class IndexNowTest extends TestCase
             ->assertExitCode(0);
 
         $this->assertCount(1, Http::recorded());
+    }
+
+    public function test_admin_sitemap_action_is_private_and_noindex(): void
+    {
+        $this->post(route('social.indexnow.submit-sitemap'))
+            ->assertRedirect(route('social.login'));
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('social.index', ['section' => 'indexnow']))
+            ->assertOk()
+            ->assertSee('noindex,nofollow,noarchive')
+            ->assertSee(route('social.indexnow.submit-sitemap'))
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    }
+
+    public function test_admin_can_submit_sitemap_to_indexnow_from_the_private_page(): void
+    {
+        config([
+            'app.url' => 'https://topictrail.me',
+            'services.indexnow.enabled' => true,
+        ]);
+        Http::fake([
+            'https://topictrail.me/sitemap.xml' => Http::response(
+                '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://topictrail.me/recipes/1</loc></url></urlset>',
+                200
+            ),
+            'https://api.indexnow.org/indexnow' => Http::response('', 200),
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('social.indexnow.submit-sitemap'))
+            ->assertRedirect(route('social.index', ['section' => 'indexnow']))
+            ->assertSessionHas('status', '1 sitemap URL(s) submitted to IndexNow.')
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+
+        Http::assertSent(fn (Request $request) => $request->url() === 'https://api.indexnow.org/indexnow'
+            && $request->data()['urlList'] === ['https://topictrail.me/recipes/1']);
     }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Recipe;
 use App\Services\AdProviderSettings;
 use App\Services\FacebookPublisher;
+use App\Services\IndexNowSitemapService;
 use App\Services\TastyService;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
@@ -14,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use Throwable;
 
 class SocialAdminController extends Controller
@@ -52,7 +54,7 @@ class SocialAdminController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
         $status = in_array($request->query('status'), ['pending', 'scheduled', 'posted'], true) ? $request->query('status') : 'pending';
-        $section = in_array($request->query('section'), ['recipes', 'tools', 'advertising'], true) ? $request->query('section') : 'recipes';
+        $section = in_array($request->query('section'), ['recipes', 'tools', 'advertising', 'indexnow'], true) ? $request->query('section') : 'recipes';
 
         $recipes = Recipe::query()
             ->select(['id', 'name', 'description', 'image_path', 'posted_facebook', 'facebook_posted_at', 'facebook_post_id', 'facebook_scheduled_at'])
@@ -64,7 +66,7 @@ class SocialAdminController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        return view('social.index', [
+        return response()->view('social.index', [
             'recipes' => $recipes,
             'q' => $q,
             'status' => $status,
@@ -78,7 +80,22 @@ class SocialAdminController extends Controller
                 'posted' => Recipe::where('posted_facebook', true)->count(),
             ],
             'publisher' => $facebook,
-        ]);
+        ])->header('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    }
+
+    public function submitIndexNowSitemap(IndexNowSitemapService $sitemap)
+    {
+        try {
+            $count = $sitemap->submit();
+        } catch (RuntimeException $exception) {
+            return redirect()->route('social.index', ['section' => 'indexnow'])
+                ->with('error', $exception->getMessage())
+                ->header('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        }
+
+        return redirect()->route('social.index', ['section' => 'indexnow'])
+            ->with('status', $count.' sitemap URL(s) submitted to IndexNow.')
+            ->header('X-Robots-Tag', 'noindex, nofollow, noarchive');
     }
 
     public function updateAdvertisingProvider(Request $request, string $provider, AdProviderSettings $settings)

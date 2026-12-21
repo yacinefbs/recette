@@ -209,6 +209,8 @@ Route::prefix('social-admin')->name('social.')->group(function () {
     Route::middleware('auth:web')->group(function () {
         Route::get('/', [SocialAdminController::class, 'index'])->name('index');
         Route::post('/logout', [SocialAdminController::class, 'logout'])->name('logout');
+        Route::post('/indexnow/submit-sitemap', [SocialAdminController::class, 'submitIndexNowSitemap'])
+            ->middleware('throttle:2,1')->name('indexnow.submit-sitemap');
         Route::patch('/advertising/{provider}', [SocialAdminController::class, 'updateAdvertisingProvider'])
             ->whereIn('provider', ['google_adsense', 'adsterra'])
             ->name('advertising.update');

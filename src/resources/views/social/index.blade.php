@@ -15,6 +15,9 @@
     <a href="{{ route('social.index', ['section' => 'advertising']) }}" class="{{ $section === 'advertising' ? 'on' : '' }}" @if ($section === 'advertising') aria-current="page" @endif>
         Advertising
     </a>
+    <a href="{{ route('social.index', ['section' => 'indexnow']) }}" class="{{ $section === 'indexnow' ? 'on' : '' }}" @if ($section === 'indexnow') aria-current="page" @endif>
+        SEO &amp; IndexNow
+    </a>
 </div>
 
 @if ($section === 'recipes')
@@ -92,6 +95,17 @@
             </form>
         </div>
     @endforeach
+</section>
+@endif
+
+@if ($section === 'indexnow')
+<section class="card" aria-labelledby="indexnow-title">
+    <h2 id="indexnow-title" style="margin:0 0 4px;font-size:21px">Submit sitemap to IndexNow</h2>
+    <p class="muted">Notify IndexNow about public pages listed in the sitemap. This private admin page is marked noindex and is only available after signing in.</p>
+    <form method="post" action="{{ route('social.indexnow.submit-sitemap') }}">
+        @csrf
+        <button class="btn" type="submit">Submit sitemap URLs</button>
+    </form>
 </section>
 @endif
 
