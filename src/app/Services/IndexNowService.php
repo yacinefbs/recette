@@ -8,8 +8,6 @@ use Illuminate\Support\Facades\Log;
 
 class IndexNowService
 {
-    private const MAX_URLS_PER_REQUEST = 10000;
-
     public function isEnabled(): bool
     {
         return (bool) config('services.indexnow.enabled');
@@ -75,18 +73,16 @@ class IndexNowService
         }
 
         $allSubmitted = true;
-        foreach (array_chunk($validUrls, self::MAX_URLS_PER_REQUEST) as $urlBatch) {
+        foreach ($validUrls as $url) {
             try {
-                $response = Http::timeout(10)->post(config('services.indexnow.endpoint'), [
-                    'host' => $host,
+                $response = Http::timeout(10)->get(config('services.indexnow.endpoint'), [
+                    'url' => $url,
                     'key' => $key,
                     'keyLocation' => $siteUrl.'/'.$keyFile,
-                    'urlList' => $urlBatch,
                 ]);
             } catch (ConnectionException $exception) {
                 Log::warning('IndexNow request could not reach the endpoint.', [
                     'message' => $exception->getMessage(),
-                    'url_count' => count($urlBatch),
                 ]);
                 $allSubmitted = false;
 
@@ -94,9 +90,8 @@ class IndexNowService
             }
 
             if (! $response->successful()) {
-                Log::warning('IndexNow rejected a URL submission batch.', [
+                Log::warning('IndexNow rejected a URL submission.', [
                     'status' => $response->status(),
-                    'url_count' => count($urlBatch),
                 ]);
                 $allSubmitted = false;
             }

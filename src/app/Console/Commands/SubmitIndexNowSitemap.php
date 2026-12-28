@@ -11,7 +11,7 @@ class SubmitIndexNowSitemap extends Command
 {
     protected $signature = 'indexnow:submit-sitemap {--dry-run : List sitemap URLs without submitting them}';
 
-    protected $description = 'Submit the public sitemap URLs to IndexNow';
+    protected $description = 'Submit public sitemap URLs individually to IndexNow';
 
     public function handle(IndexNowService $indexNow, IndexNowSitemapService $sitemap): int
     {
@@ -24,7 +24,7 @@ class SubmitIndexNowSitemap extends Command
         try {
             if ($this->option('dry-run')) {
                 $urls = $sitemap->urls();
-                $this->info(count($urls).' sitemap URL(s) are ready for IndexNow.');
+                $this->info(count($urls).' sitemap URL(s) are ready for individual IndexNow submissions.');
 
                 return self::SUCCESS;
             }
@@ -36,7 +36,7 @@ class SubmitIndexNowSitemap extends Command
             return self::FAILURE;
         }
 
-        $this->info($count.' sitemap URL(s) submitted to IndexNow.');
+        $this->info($count.' sitemap URL(s) submitted individually to IndexNow.');
 
         return self::SUCCESS;
     }

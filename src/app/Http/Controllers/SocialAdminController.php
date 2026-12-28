@@ -94,7 +94,7 @@ class SocialAdminController extends Controller
         }
 
         return redirect()->route('social.index', ['section' => 'indexnow'])
-            ->with('status', $count.' sitemap URL(s) submitted to IndexNow.')
+            ->with('status', $count.' sitemap URL(s) submitted individually to IndexNow.')
             ->header('X-Robots-Tag', 'noindex, nofollow, noarchive');
     }
 

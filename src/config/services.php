@@ -56,7 +56,7 @@ return [
     'indexnow' => [
         'enabled' => (bool) env('INDEXNOW_ENABLED', env('APP_ENV') === 'production'),
         'key_file' => env('INDEXNOW_KEY_FILE', 'e66b441151fc428482d2eee82fbe2188.txt'),
-        'endpoint' => env('INDEXNOW_ENDPOINT', 'https://api.indexnow.org/indexnow'),
+        'endpoint' => 'https://www.bing.com/indexnow',
     ],
 
     'facebook' => [

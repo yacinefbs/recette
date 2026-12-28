@@ -101,7 +101,7 @@
 @if ($section === 'indexnow')
 <section class="card" aria-labelledby="indexnow-title">
     <h2 id="indexnow-title" style="margin:0 0 4px;font-size:21px">Submit sitemap to IndexNow</h2>
-    <p class="muted">Notify IndexNow about public pages listed in the sitemap. This private admin page is marked noindex and is only available after signing in.</p>
+    <p class="muted">Send each public sitemap URL individually to IndexNow. This private admin page is marked noindex and is only available after signing in.</p>
     <form method="post" action="{{ route('social.indexnow.submit-sitemap') }}">
         @csrf
         <button class="btn" type="submit">Submit sitemap URLs</button>

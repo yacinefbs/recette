@@ -53,7 +53,7 @@ class IndexNowSitemapService
 
         $urls = $this->urls();
         if (! $this->indexNow->submitUrls($urls)) {
-            throw new RuntimeException('IndexNow did not accept every sitemap URL batch. See the application log for details.');
+            throw new RuntimeException('IndexNow did not accept every sitemap URL. See the application log for details.');
         }
 
         return count($urls);

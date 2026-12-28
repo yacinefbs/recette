@@ -39,18 +39,18 @@ class IndexNowTest extends TestCase
         $this->assertSame(1, $tasty->import());
 
         $this->assertCount(3, Http::recorded());
-        Http::assertSent(function (Request $request) {
-            return $request->url() === 'https://api.indexnow.org/indexnow';
-        });
-        $indexNowRequest = Http::recorded(
-            fn (Request $request) => $request->url() === 'https://api.indexnow.org/indexnow'
-        )->first()[0];
+        $indexNowRequest = Http::recorded(fn (Request $request) => str_starts_with(
+            $request->url(),
+            'https://www.bing.com/indexnow?'
+        ))->first()[0];
+        $query = [];
+        parse_str((string) parse_url($indexNowRequest->url(), PHP_URL_QUERY), $query);
+        $this->assertSame('GET', $indexNowRequest->method());
         $this->assertSame([
-            'host' => 'topictrail.me',
+            'url' => 'https://topictrail.me/recipes/1',
             'key' => 'e66b441151fc428482d2eee82fbe2188',
             'keyLocation' => 'https://topictrail.me/e66b441151fc428482d2eee82fbe2188.txt',
-            'urlList' => ['https://topictrail.me/recipes/1'],
-        ], $indexNowRequest->data());
+        ], $query);
     }
 
     public function test_indexnow_ignores_urls_outside_the_canonical_host(): void
@@ -63,16 +63,22 @@ class IndexNowTest extends TestCase
 
         $submitted = app(IndexNowService::class)->submitUrls([
             'https://topictrail.me/recipes/1',
+            'https://topictrail.me/recipes/2',
             'https://example.com/other',
             'http://topictrail.me/insecure',
         ]);
 
         $this->assertTrue($submitted);
         Http::assertSent(function (Request $request) {
-            return $request->url() === 'https://api.indexnow.org/indexnow'
-                && $request->data()['urlList'] === ['https://topictrail.me/recipes/1'];
+            $query = [];
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+            return $request->method() === 'GET'
+                && parse_url($request->url(), PHP_URL_PATH) === '/indexnow'
+                && in_array($query['url'] ?? '', ['https://topictrail.me/recipes/1', 'https://topictrail.me/recipes/2'], true)
+                && ! array_key_exists('urlList', $query);
         });
-        $this->assertCount(1, Http::recorded());
+        $this->assertCount(2, Http::recorded());
     }
 
     public function test_sitemap_dry_run_counts_page_urls_without_submitting_image_urls(): void
@@ -91,7 +97,7 @@ class IndexNowTest extends TestCase
         ]);
 
         $this->artisan('indexnow:submit-sitemap', ['--dry-run' => true])
-            ->expectsOutput('1 sitemap URL(s) are ready for IndexNow.')
+            ->expectsOutput('1 sitemap URL(s) are ready for individual IndexNow submissions.')
             ->assertExitCode(0);
 
         $this->assertCount(1, Http::recorded());
@@ -118,19 +124,31 @@ class IndexNowTest extends TestCase
         ]);
         Http::fake([
             'https://topictrail.me/sitemap.xml' => Http::response(
-                '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://topictrail.me/recipes/1</loc></url></urlset>',
+                '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://topictrail.me/recipes/1</loc></url><url><loc>https://topictrail.me/recipes/2</loc></url></urlset>',
                 200
             ),
-            'https://api.indexnow.org/indexnow' => Http::response('', 200),
+            'https://www.bing.com/indexnow*' => Http::response('', 200),
         ]);
 
         $this->actingAs(User::factory()->create())
             ->post(route('social.indexnow.submit-sitemap'))
             ->assertRedirect(route('social.index', ['section' => 'indexnow']))
-            ->assertSessionHas('status', '1 sitemap URL(s) submitted to IndexNow.')
+            ->assertSessionHas('status', '2 sitemap URL(s) submitted individually to IndexNow.')
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
 
-        Http::assertSent(fn (Request $request) => $request->url() === 'https://api.indexnow.org/indexnow'
-            && $request->data()['urlList'] === ['https://topictrail.me/recipes/1']);
+        $submittedUrls = Http::recorded(fn (Request $request) => str_starts_with(
+            $request->url(),
+            'https://www.bing.com/indexnow?'
+        ))->map(function (array $recordedRequest) {
+            $query = [];
+            parse_str((string) parse_url($recordedRequest[0]->url(), PHP_URL_QUERY), $query);
+
+            return $query['url'] ?? null;
+        })->values()->all();
+
+        $this->assertSame([
+            'https://topictrail.me/recipes/1',
+            'https://topictrail.me/recipes/2',
+        ], $submittedUrls);
     }
 }
