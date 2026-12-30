@@ -36,6 +36,7 @@
                                                 </ul>
                                             </li>
                                             <li class="{{ request()->is('car-ownership*') ? 'active-menu' : '' }}"><a href="{{ route('car-ownership.landing') }}">Car Ownership</a></li>
+                                            <li class="{{ request()->is('home-maintenance*') ? 'active-menu' : '' }}"><a href="{{ route('home-maintenance.landing') }}">Home Maintenance</a></li>
                                             <li class="has-dropdown {{ request()->is('recipes*', 'category/*', 'weekly-meal-planner', 'cooking-tips*') ? 'active-menu' : '' }}"><a href="{{ route('recipes.index') }}">Cooking &amp; Recipes</a>
                                                 <ul class="sub-menu">
                                                     <li><a href="{{ route('recipes.index') }}">Browse recipes</a></li>

@@ -2,17 +2,18 @@
 $social = empty($seo['image']) ? \App\Support\SocialImage::forUrl($seo['canonical'] ?? null) : null;
 $ogImage = $seo['image'] ?? ($social['url'] ?? asset('assets/images/hero-img7.png'));
 $adProviderSettings = app(\App\Services\AdProviderSettings::class);
+$homeMaintenancePrivate = request()->is('home-maintenance/dashboard', 'home-maintenance/properties/*', 'home-maintenance/tasks/*');
 @endphp
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Montserrat:400,500,600,700%7CRoboto:400,500,700&amp;display=swap">
 @unless (in_array(request()->getHost(), ['localhost', '127.0.0.1', '[::1]'], true))
     @include('partials.analytics')
-    @if ($adProviderSettings->enabled('google_adsense'))
+    @if (!$homeMaintenancePrivate && $adProviderSettings->enabled('google_adsense'))
         <link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin>
         @include('partials.adsense')
     @endif
-    @if ($adProviderSettings->enabled('adsterra'))
+    @if (!$homeMaintenancePrivate && $adProviderSettings->enabled('adsterra'))
         <link rel="stylesheet" href="{{ asset('assets/css/adsterra.css') }}">
         <script>window.ttAdsterraConfig = {!! json_encode(config('services.adsterra'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!};</script>
         <script defer src="{{ asset('assets/js/adsterra.js') }}"></script>
@@ -33,11 +34,11 @@ $adProviderSettings = app(\App\Services\AdProviderSettings::class);
     <meta property="og:url" content="{{ $seo['canonical'] }}">
     <meta property="og:image" content="{{ $ogImage }}">
     <meta property="og:image:secure_url" content="{{ $ogImage }}">
-    @if ($social)
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:type" content="image/jpeg">
-@endif
+    @if ($social || !empty($seo['image_width']))
+    <meta property="og:image:width" content="{{ $seo['image_width'] ?? 1200 }}">
+    <meta property="og:image:height" content="{{ $seo['image_height'] ?? 630 }}">
+    <meta property="og:image:type" content="{{ $seo['image_type'] ?? 'image/jpeg' }}">
+    @endif
     <meta property="og:image:alt" content="{{ $seo['title'] }}">
     @if (config('services.social.facebook_app_id'))
     <meta property="fb:app_id" content="{{ config('services.social.facebook_app_id') }}">

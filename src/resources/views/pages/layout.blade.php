@@ -18,6 +18,9 @@
     <link rel="stylesheet" href="/assets/css/plugins/magnific-popup.css">
     <link rel="stylesheet" href="/assets/css/style.css">
     <link rel="stylesheet" href="/assets/css/topictrail.css?v=6">
+    @if (request()->is('home-maintenance*'))
+        <link rel="stylesheet" href="/assets/css/home-maintenance.css?v=1">
+    @endif
     
     @stack('head')
 </head>
@@ -68,7 +71,9 @@
             </div>
         @endif
 
-        @include('partials.adsterra-units')
+        @unless (request()->is('home-maintenance/dashboard', 'home-maintenance/properties/*', 'home-maintenance/tasks/*'))
+            @include('partials.adsterra-units')
+        @endunless
         @include('partials.footer')
 
         <div class="progress-wrap">

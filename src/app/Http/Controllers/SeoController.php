@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\CookingGuide;
 use App\Models\CookingGuideCategory;
 use App\Models\Recipe;
-use App\Services\IngredientSubstitutionService;
 use App\Services\FileConversion\FileConversionService;
+use App\Services\IngredientSubstitutionService;
 use App\Support\Categories;
 use Illuminate\Support\Carbon;
 
@@ -39,6 +39,7 @@ class SeoController extends Controller
             .'- [All recipes]('.route('recipes.index')."): searchable list of every recipe\n"
             .'- [Cooking Tips & Guides]('.route('cooking-tips.index')."): practical kitchen techniques, ingredient guides, storage and hacks\n"
             .'- [Weekly Meal Planner]('.route('meal-planner.index')."): free 7-day meal plan generator with grocery list\n"
+            .'- [Home Maintenance Assistant]('.route('home-maintenance.landing')."): home checklists, seasonal planning, property maintenance tasks and a cost calculator based on your own estimates\n"
             .'- [Cooking Timer]('.route('tools.cooking-timer')."): free multi-timer kitchen countdown tool\n"
             .'- [Air Fryer Calculator]('.route('tools.air-fryer-calculator')."): sourced starting temperatures and cooking times for air fryer foods\n"
             .'- [Baking Calculator]('.route('tools.baking-calculator')."): scale bread and pizza dough ingredients, hydration, baker’s percentages, flour blends and sourdough starter\n"
@@ -89,6 +90,10 @@ class SeoController extends Controller
 
         $entries[] = [route('meal-planner.index'), null, 'monthly', '0.8'];
         $entries[] = [route('cooking-tips.index'), null, 'weekly', '0.8'];
+        $entries[] = [route('home-maintenance.landing'), null, 'monthly', '0.8'];
+        $entries[] = [route('home-maintenance.checklist'), null, 'monthly', '0.7'];
+        $entries[] = [route('home-maintenance.seasonal'), null, 'monthly', '0.7'];
+        $entries[] = [route('home-maintenance.cost-calculator'), null, 'monthly', '0.7'];
 
         try {
             foreach (CookingGuideCategory::all() as $cat) {

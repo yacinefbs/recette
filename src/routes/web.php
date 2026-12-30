@@ -17,6 +17,8 @@ use App\Http\Controllers\FileConverterController;
 use App\Http\Controllers\FuelCostCalculatorController;
 use App\Http\Controllers\HolidayCalendarController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\HomeMaintenanceController;
+use App\Http\Controllers\HomeMaintenanceDashboardController;
 use App\Http\Controllers\IngredientSubstitutionController;
 use App\Http\Controllers\McpController;
 use App\Http\Controllers\NutritionCalculatorController;
@@ -43,6 +45,29 @@ Route::get('/.well-known/mcp/server-card.json', [McpController::class, 'card'])-
 Route::post('/mcp', [McpController::class, 'handle'])->middleware('throttle:60,1')->name('mcp.handle');
 Route::get('/mcp', fn () => response('Use POST (MCP Streamable HTTP).', 405, ['Allow' => 'POST']));
 
+Route::prefix('home-maintenance')->name('home-maintenance.')->group(function () {
+    Route::get('/', [HomeMaintenanceController::class, 'landing'])->name('landing');
+    Route::get('/checklist', [HomeMaintenanceController::class, 'checklist'])->name('checklist');
+    Route::get('/seasonal-planner', [HomeMaintenanceController::class, 'seasonal'])->name('seasonal');
+    Route::get('/cost-calculator', [HomeMaintenanceController::class, 'costCalculator'])->name('cost-calculator');
+    Route::post('/cost-calculator', [HomeMaintenanceController::class, 'calculateCost'])
+        ->middleware('throttle:30,1')->name('cost-calculator.calculate');
+
+    Route::middleware(['auth:car_ownership', 'verified'])->group(function () {
+        Route::get('/dashboard', [HomeMaintenanceDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/properties/create', [HomeMaintenanceDashboardController::class, 'createProperty'])->name('properties.create');
+        Route::post('/properties', [HomeMaintenanceDashboardController::class, 'storeProperty'])->name('properties.store');
+        Route::get('/properties/{property}/edit', [HomeMaintenanceDashboardController::class, 'editProperty'])->whereNumber('property')->name('properties.edit');
+        Route::patch('/properties/{property}', [HomeMaintenanceDashboardController::class, 'updateProperty'])->whereNumber('property')->name('properties.update');
+        Route::delete('/properties/{property}', [HomeMaintenanceDashboardController::class, 'destroyProperty'])->whereNumber('property')->name('properties.destroy');
+        Route::get('/tasks/create', [HomeMaintenanceDashboardController::class, 'createTask'])->name('tasks.create');
+        Route::post('/tasks', [HomeMaintenanceDashboardController::class, 'storeTask'])->name('tasks.store');
+        Route::get('/tasks/{task}/edit', [HomeMaintenanceDashboardController::class, 'editTask'])->whereNumber('task')->name('tasks.edit');
+        Route::patch('/tasks/{task}', [HomeMaintenanceDashboardController::class, 'updateTask'])->whereNumber('task')->name('tasks.update');
+        Route::delete('/tasks/{task}', [HomeMaintenanceDashboardController::class, 'destroyTask'])->whereNumber('task')->name('tasks.destroy');
+    });
+});
+
 Route::prefix('car-ownership')->name('car-ownership.')->group(function () {
     Route::get('/', [CarOwnershipController::class, 'index'])->name('landing');
     Route::get('/cost-calculator', [CarOwnershipController::class, 'costCalculator'])->name('cost-calculator');
@@ -67,7 +92,7 @@ Route::prefix('car-ownership')->name('car-ownership.')->group(function () {
     Route::post('/logout', [CarOwnershipAuthController::class, 'logout'])
         ->middleware('auth:car_ownership')->name('logout');
 
-    Route::middleware(['auth:car_ownership', 'verified:car_ownership'])->group(function () {
+    Route::middleware(['auth:car_ownership', 'verified'])->group(function () {
         Route::get('/dashboard', [CarOwnershipDashboardController::class, 'index'])->name('dashboard');
         Route::get('/account', [CarOwnershipAccountController::class, 'index'])->name('account.index');
         Route::get('/vehicles', [CarOwnershipVehicleController::class, 'index'])->name('vehicles.index');

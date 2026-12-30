@@ -7,6 +7,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -23,6 +24,16 @@ class CarOwnershipUser extends Authenticatable implements MustVerifyEmail
     public function vehicles()
     {
         return $this->hasMany(CarOwnershipVehicle::class, 'owner_id');
+    }
+
+    public function homeMaintenanceProperties(): HasMany
+    {
+        return $this->hasMany(HomeMaintenanceProperty::class, 'owner_id');
+    }
+
+    public function homeMaintenanceTasks(): HasMany
+    {
+        return $this->hasMany(HomeMaintenanceTask::class, 'owner_id');
     }
 
     protected function casts(): array
