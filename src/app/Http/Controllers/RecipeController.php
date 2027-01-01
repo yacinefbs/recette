@@ -30,8 +30,8 @@ class RecipeController extends Controller
             'title' => 'Cooking recipes'.($page > 1 && ! $filtered ? " – page $page" : '')." | $site",
             'description' => 'Browse our easy cooking recipes: photos, ingredients, detailed steps and preparation times. Find your next recipe.',
             'canonical' => $canonical,
-            // Search result pages are low-value duplicates: do not index them
             'robots' => $filtered ? 'noindex,follow' : null,
+            // Search result pages are low-value duplicates: do not index them
             'schema' => [
                 [
                     '@context' => 'https://schema.org',
@@ -97,8 +97,21 @@ class RecipeController extends Controller
         return view('recipes.index', ['recipes' => $recipes, 'q' => '', 'seo' => $seo, 'category' => $category]);
     }
 
-    public function show(Recipe $recipe)
+    public function show(Request $request, string $recipe)
     {
+        if (ctype_digit($recipe)) {
+            $model = Recipe::query()->findOrFail((int) $recipe);
+            $target = route('recipes.show', $model);
+            $query = $request->getQueryString();
+
+            if ($query !== null && $query !== '') {
+                $target .= '?'.$query;
+            }
+
+            return redirect()->to($target, 301);
+        }
+
+        $recipe = Recipe::query()->where('slug', $recipe)->firstOrFail();
         $site = config('app.name');
         $ingredients = collect($recipe->sections ?? [])
             ->flatMap(fn ($s) => collect($s['components'] ?? [])->pluck('raw_text'))
@@ -121,9 +134,9 @@ class RecipeController extends Controller
             'cookTime' => $recipe->cook_time_minutes ? 'PT'.$recipe->cook_time_minutes.'M' : null,
             'recipeYield' => $recipe->num_servings ? $recipe->num_servings.' servings' : null,
             'nutrition' => $this->nutrition($recipe->nutrition),
-            'recipeCategory' => $this->category($recipe->name),
-            'recipeCuisine' => 'International',
-            'keywords' => $this->keywords($recipe->name),
+            'recipeCategory' => $recipe->recipe_category ?: $this->category($recipe->name),
+            'recipeCuisine' => $recipe->recipe_cuisine ?: 'International',
+            'keywords' => $recipe->keywords ?: $this->keywords($recipe->name),
             'recipeIngredient' => $ingredients->all(),
             'recipeInstructions' => $steps->map(fn ($t, $i) => [
                 '@type' => 'HowToStep',
@@ -138,6 +151,7 @@ class RecipeController extends Controller
             'title' => Str::limit($recipe->name, 38, '').' – Recipe | '.$site,
             'description' => Str::limit($description, 155),
             'canonical' => route('recipes.show', $recipe),
+            'robots' => $recipe->indexable ? null : 'noindex,nofollow',
             'type' => 'article',
             'image' => $recipe->image,
             'schema' => [
@@ -180,6 +194,19 @@ class RecipeController extends Controller
             'category' => $categorySlug ? Categories::find($categorySlug) : null,
             'related' => $related,
         ]);
+    }
+
+    public function legacyShow(Request $request, int $recipe)
+    {
+        $recipe = Recipe::query()->findOrFail($recipe);
+        $target = route('recipes.show', $recipe);
+        $query = $request->getQueryString();
+
+        if ($query !== null && $query !== '') {
+            $target .= '?'.$query;
+        }
+
+        return redirect()->to($target, 301);
     }
 
     private function recipeCostIngredient(string $text): array

@@ -28,3 +28,9 @@ production. La base de production n’a pas été inspectée.
 
 Les fichiers du dépôt restent la source de vérité pour le comportement et le
 schéma. Cette documentation doit être mise à jour lorsque ces contrats changent.
+
+## Corrections SEO
+
+- Règles détaillées : [seo-corrections-2027.md](seo-corrections-2027.md)
+- Migration des champs SEO et des slugs des recettes :
+  `src/database/migrations/2027_01_01_000000_add_seo_fields_to_recipes.php`

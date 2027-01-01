@@ -1,0 +1,118 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Http\Middleware\CanonicalHostMiddleware;
+use App\Models\Recipe;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Tests\TestCase;
+
+class RecipeSeoTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_www_and_http_requests_redirect_to_apex_in_one_301(): void
+    {
+        $wwwRequest = Request::create('http://www.topictrail.me/recipes/212?page=2', 'GET');
+        $wwwResponse = (new CanonicalHostMiddleware)->handle(
+            $wwwRequest,
+            fn () => response('unexpected', 404),
+        );
+        $this->assertSame(301, $wwwResponse->getStatusCode());
+        $this->assertSame('https://topictrail.me/recipes/212?page=2', $wwwResponse->headers->get('Location'));
+
+        $apexRequest = Request::create('http://topictrail.me/recipes/212', 'GET');
+        $apexResponse = (new CanonicalHostMiddleware)->handle(
+            $apexRequest,
+            fn () => response('unexpected', 404),
+        );
+        $this->assertSame(301, $apexResponse->getStatusCode());
+        $this->assertSame('https://topictrail.me/recipes/212', $apexResponse->headers->get('Location'));
+    }
+
+    public function test_old_numeric_recipe_url_redirects_to_descriptive_url(): void
+    {
+        $recipe = Recipe::create([
+            'tasty_id' => 837,
+            'name' => 'Zucchini Noodle Chicken Alfredo',
+        ]);
+
+        $this->get('/recipes/'.$recipe->id)
+            ->assertStatus(301)
+            ->assertRedirect(route('recipes.show', $recipe));
+
+        $this->get(route('recipes.show', $recipe))
+            ->assertOk()
+            ->assertSee('<link rel="canonical" href="'.route('recipes.show', $recipe).'"', false)
+            ->assertSee('Zucchini Noodle Chicken Alfredo');
+    }
+
+    public function test_recipe_structured_data_uses_database_seo_fields(): void
+    {
+        $recipe = Recipe::create([
+            'tasty_id' => 838,
+            'name' => 'Chicken Salad',
+            'recipe_category' => 'Salad',
+            'recipe_cuisine' => 'Mediterranean',
+            'keywords' => 'chicken, salad, homemade',
+            'instructions' => [
+                ['display_text' => 'Mix the ingredients.'],
+            ],
+            'sections' => [
+                ['components' => [['raw_text' => '1 cup chicken']]],
+            ],
+        ]);
+
+        $response = $this->get(route('recipes.show', $recipe))->assertOk();
+        $response->assertSee('"recipeCategory":"Salad"', false)
+            ->assertSee('"recipeCuisine":"Mediterranean"', false)
+            ->assertSee('"keywords":"chicken, salad, homemade"', false)
+            ->assertSee('"name":"Step 1"', false)
+            ->assertSee('"text":"Mix the ingredients."', false)
+            ->assertSee('"url":"'.route('recipes.show', $recipe).'#step-1"', false)
+            ->assertSee('"image":"'.$recipe->image.'"', false);
+    }
+
+    public function test_recipe_similar_links_use_descriptive_urls(): void
+    {
+        $first = Recipe::create(['tasty_id' => 839, 'name' => 'Chicken Pasta']);
+        $second = Recipe::create(['tasty_id' => 840, 'name' => 'Chicken Noodles']);
+
+        $this->get(route('recipes.show', $first))
+            ->assertOk()
+            ->assertSee(route('recipes.show', $second), false)
+            ->assertSee('You might also like');
+    }
+
+    public function test_non_indexable_recipe_has_noindex_and_sitemap_excludes_it(): void
+    {
+        $recipe = Recipe::create([
+            'tasty_id' => 841,
+            'name' => 'Restricted Recipe',
+            'indexable' => false,
+        ]);
+
+        $this->get(route('recipes.show', $recipe))
+            ->assertOk()
+            ->assertSee('<meta name="robots" content="noindex,nofollow">', false);
+
+        $this->get('/sitemap.xml')
+            ->assertOk()
+            ->assertDontSee(route('recipes.show', $recipe), false);
+    }
+
+    public function test_homepage_no_longer_uses_pers_abbreviation(): void
+    {
+        $recipe = Recipe::create([
+            'tasty_id' => 842,
+            'name' => 'Test Dinner',
+            'num_servings' => 4,
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('4 servings')
+            ->assertDontSee('4 pers.');
+    }
+}

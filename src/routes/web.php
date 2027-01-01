@@ -250,4 +250,6 @@ Route::prefix('social-admin')->name('social.')->group(function () {
 });
 
 Route::get('/category/{slug}', [RecipeController::class, 'categoryPage'])->whereIn('slug', array_keys(Categories::ALL))->name('categories.show');
-Route::get('/recipes/{recipe}', [RecipeController::class, 'show'])->whereNumber('recipe')->name('recipes.show');
+Route::get('/recipes/{recipe}', [RecipeController::class, 'show'])
+    ->where('recipe', '[a-z0-9][a-z0-9-]*')
+    ->name('recipes.show');

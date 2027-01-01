@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\Recipe;
+use App\Support\Categories;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 class TastyService
 {
@@ -81,8 +83,12 @@ class TastyService
 
         $recipe = Recipe::firstOrNew(['tasty_id' => $r['id']]);
         $wasNew = ! $recipe->exists;
+        $category = Categories::forName((string) $r['name']);
+        $cuisine = $this->cuisine($r);
+        $slug = $this->uniqueSlug((string) $r['name'], $recipe->exists ? $recipe->id : null);
         $recipe->fill([
             'name' => $r['name'],
+            'slug' => $recipe->slug ?: $slug,
             'description' => $r['description'] ?? null,
             'thumbnail_url' => $r['thumbnail_url'] ?? null,
             'total_time_minutes' => $r['total_time_minutes'] ?? null,
@@ -92,6 +98,12 @@ class TastyService
             'nutrition' => $nutrition ?: null,
             'sections' => $r['sections'] ?? [],
             'instructions' => $r['instructions'],
+            'recipe_category' => $category ? Categories::find($category)['label'] : 'Main course',
+            'recipe_cuisine' => $cuisine,
+            'keywords' => $this->keywords((string) $r['name'], $category),
+            'source_name' => 'Tasty',
+            'rights_status' => $recipe->rights_status ?: 'third_party_source_review',
+            'indexable' => $recipe->indexable ?? true,
         ]);
         $recipe->save();
         if ($wasNew || $recipe->wasChanged()) {
@@ -101,6 +113,50 @@ class TastyService
         $this->downloadImage($recipe);
 
         return true;
+    }
+
+    private function cuisine(array $recipe): string
+    {
+        foreach ($recipe['tags'] ?? [] as $tag) {
+            if (strtolower((string) ($tag['type'] ?? '')) === 'cuisine') {
+                $name = trim((string) ($tag['name'] ?? ($tag['display_name'] ?? '')));
+                if ($name !== '') {
+                    return Str::limit($name, 80, '');
+                }
+            }
+        }
+
+        return 'International';
+    }
+
+    private function keywords(string $name, ?string $category): string
+    {
+        $words = collect(preg_split('/[^a-z0-9]+/i', strtolower($name)))
+            ->filter(fn (string $word) => strlen($word) > 2)
+            ->filter(fn (string $word) => ! in_array($word, ['the', 'and', 'with', 'best', 'how', 'for'], true));
+
+        if ($category) {
+            $categoryName = Categories::find($category)['label'] ?? $category;
+            $words->push(strtolower($categoryName));
+        }
+
+        return $words->push('easy recipe', 'homemade')->unique()->implode(', ');
+    }
+
+    private function uniqueSlug(string $name, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($name);
+        $slug = $base !== '' ? $base : 'recipe';
+
+        if (! Recipe::where('slug', $slug)
+            ->when($ignoreId, fn ($query) => $query->where('id', '!=', $ignoreId))
+            ->exists()) {
+            return $slug;
+        }
+
+        $suffix = $ignoreId ?: (Recipe::max('id') + 1);
+
+        return $slug.'-'.$suffix;
     }
 
     /** Downloads the image into public/images/recipes and stores its path. */

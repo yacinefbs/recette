@@ -1,10 +1,6 @@
 RewriteEngine On
 
-# Clean legacy internal paths in one redirect, including www and HTTP requests.
-RewriteCond %{HTTP_HOST} ^(www\.)?topictrail\.me$ [NC]
-RewriteRule ^src/public/?(.*)$ https://topictrail.me/$1 [L,R=301]
-
-# Canonical host: www -> apex, and force HTTPS in a single 301
+# Canonical host and HTTPS: redirect in one 301 hop and preserve the query string.
 RewriteCond %{HTTP_HOST} ^www\.topictrail\.me$ [NC]
 RewriteRule ^ https://topictrail.me%{REQUEST_URI} [L,R=301]
 
@@ -13,6 +9,9 @@ RewriteCond %{HTTPS} !=on
 RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
 RewriteRule ^ https://topictrail.me%{REQUEST_URI} [L,R=301]
 
+# Clean legacy internal paths in one redirect.
+RewriteCond %{HTTP_HOST} ^(www\.)?topictrail\.me$ [NC]
+RewriteRule ^src/public/?(.*)$ https://topictrail.me/$1 [L,R=301]
 # Preserve the legacy-path cleanup for non-production hosts.
 RewriteRule ^src/public/?(.*)$ /$1 [L,R=301]
 

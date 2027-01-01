@@ -265,7 +265,7 @@
                                         </ul>
                                     </div>
                                     <div class="price">
-                                        <span>{{ $recipe->total_time_minutes ? $recipe->total_time_minutes.' min' : ($recipe->num_servings ? $recipe->num_servings.' pers.' : '') }}</span>
+                                        <span>{{ $recipe->total_time_minutes ? $recipe->total_time_minutes.' min' : ($recipe->num_servings ? $recipe->num_servings.' servings' : '') }}</span>
                                     </div>
                                 </div>
                             </div>

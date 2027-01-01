@@ -155,7 +155,7 @@ class SeoController extends Controller
             $entries[] = [route('pages.show', $slug), null, 'yearly', '0.3'];
         }
 
-        foreach (Recipe::select('id', 'name', 'image_path', 'updated_at')->orderBy('id')->cursor() as $recipe) {
+        foreach (Recipe::select('id', 'slug', 'name', 'image_path', 'updated_at', 'indexable')->where('indexable', true)->orderBy('id')->cursor() as $recipe) {
             $entries[] = [route('recipes.show', $recipe), $recipe->updated_at, 'monthly', '0.8', $recipe->image_path ? [$recipe->image, $recipe->name] : null];
         }
 
