@@ -102,17 +102,19 @@ class RecipeController extends Controller
     {
         if (ctype_digit($recipe)) {
             $model = Recipe::query()->findOrFail((int) $recipe);
-            $target = route('recipes.show', $model);
-            $query = $request->getQueryString();
+            if (! Schema::hasColumn('recipes', 'slug')) {
+                $recipe = $model;
+            } else {
+                $target = route('recipes.show', $model);
+                $query = $request->getQueryString();
 
-            if ($query !== null && $query !== '') {
-                $target .= '?'.$query;
+                if ($query !== null && $query !== '') {
+                    $target .= '?'.$query;
+                }
+
+                return redirect()->to($target, 301);
             }
-
-            return redirect()->to($target, 301);
-        }
-
-        if (Schema::hasColumn('recipes', 'slug')) {
+        } elseif (Schema::hasColumn('recipes', 'slug')) {
             $recipe = Recipe::query()->where('slug', $recipe)->firstOrFail();
         } else {
             abort(404);
