@@ -194,4 +194,41 @@ class IndexNowTest extends TestCase
             fn (Request $request) => str_starts_with($request->url(), 'https://www.bing.com/indexnow?')
         ));
     }
+
+    public function test_sitemap_submission_processes_at_most_100_new_urls_per_run(): void
+    {
+        config([
+            'app.url' => 'https://topictrail.me',
+            'services.indexnow.enabled' => true,
+        ]);
+        $entries = '';
+        for ($number = 1; $number <= 105; $number++) {
+            $entries .= '<url><loc>https://topictrail.me/recipes/recipe-'.$number.'</loc></url>';
+        }
+        Http::fake([
+            'https://topictrail.me/sitemap.xml' => Http::response(
+                '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'.$entries.'</urlset>',
+                200
+            ),
+            'https://www.bing.com/indexnow*' => Http::response('', 200),
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('social.indexnow.submit-sitemap'))
+            ->assertSessionHas('status', '100 sitemap URL(s) submitted individually to IndexNow.');
+
+        $this->assertSame(100, DB::table('indexnow_submissions')->count());
+        $this->assertCount(100, Http::recorded(
+            fn (Request $request) => str_starts_with($request->url(), 'https://www.bing.com/indexnow?')
+        ));
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('social.indexnow.submit-sitemap'))
+            ->assertSessionHas('status', '5 sitemap URL(s) submitted individually to IndexNow.');
+
+        $this->assertSame(105, DB::table('indexnow_submissions')->count());
+        $this->assertCount(105, Http::recorded(
+            fn (Request $request) => str_starts_with($request->url(), 'https://www.bing.com/indexnow?')
+        ));
+    }
 }

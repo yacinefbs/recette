@@ -8,6 +8,8 @@ use RuntimeException;
 
 class IndexNowSitemapService
 {
+    public const MAX_URLS_PER_RUN = 100;
+
     public function __construct(private readonly IndexNowService $indexNow) {}
 
     public function urls(): array
@@ -52,12 +54,20 @@ class IndexNowSitemapService
         }
 
         $urls = $this->urls();
-        $submitted = 0;
+        $pendingUrls = [];
         foreach ($urls as $url) {
             if ($this->indexNow->wasSubmitted($url)) {
                 continue;
             }
 
+            $pendingUrls[] = $url;
+            if (count($pendingUrls) >= self::MAX_URLS_PER_RUN) {
+                break;
+            }
+        }
+
+        $submitted = 0;
+        foreach ($pendingUrls as $url) {
             if (! $this->indexNow->submitUrl($url)) {
                 throw new RuntimeException('IndexNow rejected or could not reach one sitemap URL. Already submitted URLs were skipped; retry later.');
             }
