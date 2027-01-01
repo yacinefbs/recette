@@ -52,10 +52,19 @@ class IndexNowSitemapService
         }
 
         $urls = $this->urls();
-        if (! $this->indexNow->submitUrls($urls)) {
-            throw new RuntimeException('IndexNow did not accept every sitemap URL. See the application log for details.');
+        $submitted = 0;
+        foreach ($urls as $url) {
+            if ($this->indexNow->wasSubmitted($url)) {
+                continue;
+            }
+
+            if (! $this->indexNow->submitUrl($url)) {
+                throw new RuntimeException('IndexNow rejected or could not reach one sitemap URL. Already submitted URLs were skipped; retry later.');
+            }
+
+            $submitted++;
         }
 
-        return count($urls);
+        return $submitted;
     }
 }

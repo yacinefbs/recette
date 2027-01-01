@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class IndexNowService
 {
@@ -74,6 +76,10 @@ class IndexNowService
 
         $allSubmitted = true;
         foreach ($validUrls as $url) {
+            if ($this->wasSubmitted($url)) {
+                continue;
+            }
+
             try {
                 $response = Http::timeout(10)->get(config('services.indexnow.endpoint'), [
                     'url' => $url,
@@ -92,11 +98,47 @@ class IndexNowService
             if (! $response->successful()) {
                 Log::warning('IndexNow rejected a URL submission.', [
                     'status' => $response->status(),
+                    'url' => $url,
                 ]);
                 $allSubmitted = false;
+
+                continue;
             }
+
+            $this->markSubmitted($url);
         }
 
         return $allSubmitted;
+    }
+
+    public function submitUrl(string $url): bool
+    {
+        return $this->submitUrls([$url]);
+    }
+
+    public function wasSubmitted(string $url): bool
+    {
+        if (! Schema::hasTable('indexnow_submissions')) {
+            return false;
+        }
+
+        return DB::table('indexnow_submissions')->where('url_hash', hash('sha256', $url))->exists();
+    }
+
+    public function markSubmitted(string $url): void
+    {
+        if (! Schema::hasTable('indexnow_submissions')) {
+            return;
+        }
+
+        DB::table('indexnow_submissions')->updateOrInsert(
+            ['url_hash' => hash('sha256', $url)],
+            [
+                'url' => $url,
+                'submitted_at' => now(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        );
     }
 }

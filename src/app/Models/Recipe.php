@@ -31,6 +31,15 @@ class Recipe extends Model
         return Schema::hasColumn('recipes', 'slug') ? 'slug' : 'id';
     }
 
+    public function resolveRouteBinding($value, $field = null)
+    {
+        if (Schema::hasColumn('recipes', 'slug') && ! ctype_digit((string) $value)) {
+            return static::query()->where('slug', (string) $value)->firstOrFail();
+        }
+
+        return static::query()->findOrFail((int) $value);
+    }
+
     public function getImageAttribute(): string
     {
         return $this->image_path ? asset($this->image_path) : asset('assets/images/teachers/t-1.jpg');

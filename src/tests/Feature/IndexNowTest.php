@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\Recipe;
 use App\Models\User;
 use App\Services\IndexNowService;
 use App\Services\TastyService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -47,7 +49,7 @@ class IndexNowTest extends TestCase
         parse_str((string) parse_url($indexNowRequest->url(), PHP_URL_QUERY), $query);
         $this->assertSame('GET', $indexNowRequest->method());
         $this->assertSame([
-            'url' => 'https://topictrail.me/recipes/1',
+            'url' => 'https://topictrail.me/recipes/test-recipe',
             'key' => 'e66b441151fc428482d2eee82fbe2188',
             'keyLocation' => 'https://topictrail.me/e66b441151fc428482d2eee82fbe2188.txt',
         ], $query);
@@ -150,5 +152,41 @@ class IndexNowTest extends TestCase
             'https://topictrail.me/recipes/1',
             'https://topictrail.me/recipes/2',
         ], $submittedUrls);
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('social.indexnow.submit-sitemap'))
+            ->assertSessionHas('status', '0 sitemap URL(s) submitted individually to IndexNow.');
+
+        $this->assertCount(2, DB::table('indexnow_submissions')->get());
+    }
+
+    public function test_admin_can_submit_one_recipe_page_and_not_resubmit_it(): void
+    {
+        config([
+            'app.url' => 'https://topictrail.me',
+            'services.indexnow.enabled' => true,
+        ]);
+        Http::fake([
+            'https://www.bing.com/indexnow*' => Http::response('', 200),
+        ]);
+
+        $recipe = Recipe::create([
+            'tasty_id' => 999983,
+            'name' => 'Zucchini Noodle Chicken Alfredo',
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('social.indexnow.recipe', $recipe))
+            ->assertRedirect()
+            ->assertSessionHas('status');
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('social.indexnow.recipe', $recipe))
+            ->assertRedirect()
+            ->assertSessionHas('status', 'This recipe page was already submitted to IndexNow.');
+
+        $this->assertCount(1, Http::recorded(
+            fn (Request $request) => str_starts_with($request->url(), 'https://www.bing.com/indexnow?')
+        ));
     }
 }

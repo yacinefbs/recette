@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Recipe;
 use App\Services\AdProviderSettings;
 use App\Services\FacebookPublisher;
+use App\Services\IndexNowService;
 use App\Services\IndexNowSitemapService;
 use App\Services\TastyService;
 use Carbon\CarbonImmutable;
@@ -95,6 +96,28 @@ class SocialAdminController extends Controller
 
         return redirect()->route('social.index', ['section' => 'indexnow'])
             ->with('status', $count.' sitemap URL(s) submitted individually to IndexNow.')
+            ->header('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    }
+
+    public function submitRecipeIndexNow(Request $request, Recipe $recipe, IndexNowService $indexNow)
+    {
+        if (! $indexNow->isEnabled()) {
+            return back()->with('error', 'IndexNow submissions are disabled outside the production environment.')
+                ->header('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        }
+
+        $url = rtrim((string) config('app.url'), '/').route('recipes.show', $recipe, false);
+        if ($indexNow->wasSubmitted($url)) {
+            return back()->with('status', 'This recipe page was already submitted to IndexNow.')
+                ->header('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        }
+
+        if (! $indexNow->submitUrl($url)) {
+            return back()->with('error', 'IndexNow rejected this recipe page. See the application log.')
+                ->header('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        }
+
+        return back()->with('status', 'This recipe page was submitted individually to IndexNow.')
             ->header('X-Robots-Tag', 'noindex, nofollow, noarchive');
     }
 
