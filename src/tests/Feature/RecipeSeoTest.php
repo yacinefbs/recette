@@ -12,6 +12,19 @@ class RecipeSeoTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_public_robots_txt_file_points_to_the_canonical_sitemap(): void
+    {
+        $robotsPath = public_path('robots.txt');
+
+        $this->assertFileExists($robotsPath);
+        $this->assertStringContainsString('Sitemap: https://topictrail.me/sitemap.xml', file_get_contents($robotsPath));
+
+        $this->get('/robots.txt')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'text/plain; charset=UTF-8')
+            ->assertSee('Sitemap: '.url('/sitemap.xml'));
+    }
+
     public function test_www_and_http_requests_redirect_to_apex_in_one_301(): void
     {
         $wwwRequest = Request::create('http://www.topictrail.me/recipes/212?page=2', 'GET');
