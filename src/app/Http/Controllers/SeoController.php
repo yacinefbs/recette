@@ -9,6 +9,7 @@ use App\Services\FileConversion\FileConversionService;
 use App\Services\IngredientSubstitutionService;
 use App\Support\Categories;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Schema;
 
 class SeoController extends Controller
 {
@@ -155,7 +156,15 @@ class SeoController extends Controller
             $entries[] = [route('pages.show', $slug), null, 'yearly', '0.3'];
         }
 
-        foreach (Recipe::select('id', 'slug', 'name', 'image_path', 'updated_at', 'indexable')->where('indexable', true)->orderBy('id')->cursor() as $recipe) {
+        $recipeQuery = Recipe::select('id', 'name', 'image_path', 'updated_at');
+        if (Schema::hasColumn('recipes', 'slug')) {
+            $recipeQuery->addSelect('slug');
+        }
+        if (Schema::hasColumn('recipes', 'indexable')) {
+            $recipeQuery->addSelect('indexable')->where('indexable', true);
+        }
+
+        foreach ($recipeQuery->orderBy('id')->cursor() as $recipe) {
             $entries[] = [route('recipes.show', $recipe), $recipe->updated_at, 'monthly', '0.8', $recipe->image_path ? [$recipe->image, $recipe->name] : null];
         }
 

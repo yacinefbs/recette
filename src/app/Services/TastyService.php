@@ -6,6 +6,7 @@ use App\Models\Recipe;
 use App\Support\Categories;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class TastyService
@@ -86,9 +87,8 @@ class TastyService
         $category = Categories::forName((string) $r['name']);
         $cuisine = $this->cuisine($r);
         $slug = $this->uniqueSlug((string) $r['name'], $recipe->exists ? $recipe->id : null);
-        $recipe->fill([
+        $fields = [
             'name' => $r['name'],
-            'slug' => $recipe->slug ?: $slug,
             'description' => $r['description'] ?? null,
             'thumbnail_url' => $r['thumbnail_url'] ?? null,
             'total_time_minutes' => $r['total_time_minutes'] ?? null,
@@ -98,13 +98,29 @@ class TastyService
             'nutrition' => $nutrition ?: null,
             'sections' => $r['sections'] ?? [],
             'instructions' => $r['instructions'],
-            'recipe_category' => $category ? Categories::find($category)['label'] : 'Main course',
-            'recipe_cuisine' => $cuisine,
-            'keywords' => $this->keywords((string) $r['name'], $category),
-            'source_name' => 'Tasty',
-            'rights_status' => $recipe->rights_status ?: 'third_party_source_review',
-            'indexable' => $recipe->indexable ?? true,
-        ]);
+        ];
+        if (Schema::hasColumn('recipes', 'slug')) {
+            $fields['slug'] = $recipe->slug ?: $slug;
+        }
+        if (Schema::hasColumn('recipes', 'recipe_category')) {
+            $fields['recipe_category'] = $category ? Categories::find($category)['label'] : 'Main course';
+        }
+        if (Schema::hasColumn('recipes', 'recipe_cuisine')) {
+            $fields['recipe_cuisine'] = $cuisine;
+        }
+        if (Schema::hasColumn('recipes', 'keywords')) {
+            $fields['keywords'] = $this->keywords((string) $r['name'], $category);
+        }
+        if (Schema::hasColumn('recipes', 'source_name')) {
+            $fields['source_name'] = 'Tasty';
+        }
+        if (Schema::hasColumn('recipes', 'rights_status')) {
+            $fields['rights_status'] = $recipe->rights_status ?: 'third_party_source_review';
+        }
+        if (Schema::hasColumn('recipes', 'indexable')) {
+            $fields['indexable'] = $recipe->indexable ?? true;
+        }
+        $recipe->fill($fields);
         $recipe->save();
         if ($wasNew || $recipe->wasChanged()) {
             $url = rtrim((string) config('app.url'), '/').route('recipes.show', $recipe, false);
@@ -145,6 +161,10 @@ class TastyService
 
     private function uniqueSlug(string $name, ?int $ignoreId = null): string
     {
+        if (! Schema::hasColumn('recipes', 'slug')) {
+            return 'recipe';
+        }
+
         $base = Str::slug($name);
         $slug = $base !== '' ? $base : 'recipe';
 

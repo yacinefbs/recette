@@ -7,6 +7,7 @@ use App\Services\TastyService;
 use App\Support\Categories;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class RecipeController extends Controller
@@ -111,7 +112,11 @@ class RecipeController extends Controller
             return redirect()->to($target, 301);
         }
 
-        $recipe = Recipe::query()->where('slug', $recipe)->firstOrFail();
+        if (Schema::hasColumn('recipes', 'slug')) {
+            $recipe = Recipe::query()->where('slug', $recipe)->firstOrFail();
+        } else {
+            abort(404);
+        }
         $site = config('app.name');
         $ingredients = collect($recipe->sections ?? [])
             ->flatMap(fn ($s) => collect($s['components'] ?? [])->pluck('raw_text'))
@@ -151,7 +156,7 @@ class RecipeController extends Controller
             'title' => Str::limit($recipe->name, 38, '').' – Recipe | '.$site,
             'description' => Str::limit($description, 155),
             'canonical' => route('recipes.show', $recipe),
-            'robots' => $recipe->indexable ? null : 'noindex,nofollow',
+            'robots' => ($recipe->indexable ?? true) ? null : 'noindex,nofollow',
             'type' => 'article',
             'image' => $recipe->image,
             'schema' => [

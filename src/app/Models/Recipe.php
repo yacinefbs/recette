@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 #[Fillable(['tasty_id', 'slug', 'name', 'description', 'thumbnail_url', 'image_path', 'total_time_minutes', 'prep_time_minutes', 'cook_time_minutes', 'num_servings', 'nutrition', 'sections', 'instructions', 'recipe_category', 'recipe_cuisine', 'keywords', 'source_name', 'rights_status', 'indexable', 'posted_facebook', 'facebook_posted_at', 'facebook_post_id'])]
@@ -12,7 +13,7 @@ class Recipe extends Model
     protected static function booted(): void
     {
         static::creating(function (Recipe $recipe) {
-            if (! $recipe->slug) {
+            if (Schema::hasColumn('recipes', 'slug') && ! $recipe->slug) {
                 $base = Str::slug((string) $recipe->name);
                 $base = $base !== '' ? $base : 'recipe';
                 $slug = $base;
@@ -27,7 +28,7 @@ class Recipe extends Model
 
     public function getRouteKeyName(): string
     {
-        return 'slug';
+        return Schema::hasColumn('recipes', 'slug') ? 'slug' : 'id';
     }
 
     public function getImageAttribute(): string
