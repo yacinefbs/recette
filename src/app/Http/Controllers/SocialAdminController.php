@@ -15,6 +15,7 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Throwable;
@@ -51,14 +52,23 @@ class SocialAdminController extends Controller
         return redirect()->route('social.login');
     }
 
-    public function index(Request $request, FacebookPublisher $facebook, AdProviderSettings $adProviderSettings)
-    {
+    public function index(
+        Request $request,
+        FacebookPublisher $facebook,
+        AdProviderSettings $adProviderSettings,
+        IndexNowService $indexNow,
+    ) {
         $q = trim((string) $request->query('q', ''));
         $status = in_array($request->query('status'), ['pending', 'scheduled', 'posted'], true) ? $request->query('status') : 'pending';
         $section = in_array($request->query('section'), ['recipes', 'tools', 'advertising', 'indexnow'], true) ? $request->query('section') : 'recipes';
 
+        $recipeColumns = ['id', 'name', 'description', 'image_path', 'posted_facebook', 'facebook_posted_at', 'facebook_post_id', 'facebook_scheduled_at'];
+        if (Schema::hasColumn('recipes', 'slug')) {
+            $recipeColumns[] = 'slug';
+        }
+
         $recipes = Recipe::query()
-            ->select(['id', 'name', 'description', 'image_path', 'posted_facebook', 'facebook_posted_at', 'facebook_post_id', 'facebook_scheduled_at'])
+            ->select($recipeColumns)
             ->when($q !== '', fn ($query) => $query->where('name', 'like', '%'.$q.'%'))
             ->when($status === 'posted', fn ($query) => $query->where('posted_facebook', true))
             ->when($status === 'scheduled', fn ($query) => $query->where('posted_facebook', false)->whereNotNull('facebook_scheduled_at'))
@@ -66,6 +76,14 @@ class SocialAdminController extends Controller
             ->orderByDesc('id')
             ->paginate(20)
             ->withQueryString();
+        $recipeUrls = $recipes->getCollection()
+            ->map(fn (Recipe $recipe) => rtrim((string) config('app.url'), '/').route('recipes.show', $recipe, false))
+            ->all();
+        $submittedRecipeHashes = array_fill_keys($indexNow->submittedUrlHashes($recipeUrls), true);
+        $recipes->getCollection()->each(function (Recipe $recipe) use ($submittedRecipeHashes): void {
+            $url = rtrim((string) config('app.url'), '/').route('recipes.show', $recipe, false);
+            $recipe->setAttribute('indexnow_submitted', isset($submittedRecipeHashes[hash('sha256', $url)]));
+        });
 
         return response()->view('social.index', [
             'recipes' => $recipes,

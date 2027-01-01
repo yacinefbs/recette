@@ -125,6 +125,20 @@ class IndexNowService
         return DB::table('indexnow_submissions')->where('url_hash', hash('sha256', $url))->exists();
     }
 
+    public function submittedUrlHashes(array $urls): array
+    {
+        if (! Schema::hasTable('indexnow_submissions') || $urls === []) {
+            return [];
+        }
+
+        $hashes = array_map(fn (string $url) => hash('sha256', $url), $urls);
+
+        return DB::table('indexnow_submissions')
+            ->whereIn('url_hash', $hashes)
+            ->pluck('url_hash')
+            ->all();
+    }
+
     public function markSubmitted(string $url): void
     {
         if (! Schema::hasTable('indexnow_submissions')) {

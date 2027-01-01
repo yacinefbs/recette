@@ -185,6 +185,11 @@ class IndexNowTest extends TestCase
             ->assertRedirect()
             ->assertSessionHas('status', 'This recipe page was already submitted to IndexNow.');
 
+        $this->actingAs(User::factory()->create())
+            ->get(route('social.index', ['status' => 'pending']))
+            ->assertOk()
+            ->assertDontSee('Submit page to IndexNow');
+
         $this->assertCount(1, Http::recorded(
             fn (Request $request) => str_starts_with($request->url(), 'https://www.bing.com/indexnow?')
         ));

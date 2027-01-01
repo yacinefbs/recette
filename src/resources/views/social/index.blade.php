@@ -159,10 +159,12 @@
                         <button class="btn btn--ghost" type="submit">{{ $recipe->posted_facebook && $status === 'posted' ? 'Reset to publish again' : ($recipe->posted_facebook ? 'Mark as not posted' : 'Mark as posted') }}</button>
                     </form>
                     @endunless
-                    <form method="post" action="{{ route('social.indexnow.recipe', $recipe) }}">
-                        @csrf
-                        <button class="btn btn--ghost" type="submit">Submit page to IndexNow</button>
-                    </form>
+                    @unless ($recipe->indexnow_submitted)
+                        <form method="post" action="{{ route('social.indexnow.recipe', $recipe) }}">
+                            @csrf
+                            <button class="btn btn--ghost" type="submit">Submit page to IndexNow</button>
+                        </form>
+                    @endunless
                 </div>
             </div>
         </div>
