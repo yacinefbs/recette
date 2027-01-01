@@ -120,22 +120,22 @@ class SocialAdminController extends Controller
     public function submitRecipeIndexNow(Request $request, Recipe $recipe, IndexNowService $indexNow)
     {
         if (! $indexNow->isEnabled()) {
-            return back()->with('error', 'IndexNow submissions are disabled outside the production environment.')
+            return $this->respond($request, false, 'IndexNow submissions are disabled outside the production environment.', 503)
                 ->header('X-Robots-Tag', 'noindex, nofollow, noarchive');
         }
 
         $url = rtrim((string) config('app.url'), '/').route('recipes.show', $recipe, false);
         if ($indexNow->wasSubmitted($url)) {
-            return back()->with('status', 'This recipe page was already submitted to IndexNow.')
+            return $this->respond($request, true, 'This recipe page was already submitted to IndexNow.')
                 ->header('X-Robots-Tag', 'noindex, nofollow, noarchive');
         }
 
         if (! $indexNow->submitUrl($url)) {
-            return back()->with('error', 'IndexNow rejected this recipe page. See the application log.')
+            return $this->respond($request, false, 'IndexNow rejected this recipe page. See the application log.', 422)
                 ->header('X-Robots-Tag', 'noindex, nofollow, noarchive');
         }
 
-        return back()->with('status', 'This recipe page was submitted individually to IndexNow.')
+        return $this->respond($request, true, 'This recipe page was submitted individually to IndexNow.')
             ->header('X-Robots-Tag', 'noindex, nofollow, noarchive');
     }
 

@@ -160,9 +160,9 @@
                     </form>
                     @endunless
                     @unless ($recipe->indexnow_submitted)
-                        <form method="post" action="{{ route('social.indexnow.recipe', $recipe) }}">
+                        <form method="post" action="{{ route('social.indexnow.recipe', $recipe) }}" class="js-indexnow-form">
                             @csrf
-                            <button class="btn btn--ghost" type="submit">Submit page to IndexNow</button>
+                            <button class="btn btn--ghost" type="submit"><span class="spin" hidden aria-hidden="true"></span><span class="lbl">Submit page to IndexNow</span></button>
                         </form>
                     @endunless
                 </div>
@@ -316,6 +316,47 @@ document.querySelectorAll('.js-fb-form').forEach(function (form) {
         }
     });
 });
+
+document.querySelectorAll('.js-indexnow-form').forEach(function (form) {
+    form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        var button = form.querySelector('button[type="submit"]');
+        var spinner = button.querySelector('.spin');
+        var label = button.querySelector('.lbl');
+        var originalLabel = label.textContent;
+        if (button.disabled) return;
+
+        button.disabled = true;
+        spinner.hidden = false;
+        label.textContent = 'Submitting…';
+        try {
+            var response = await fetch(form.action, {
+                method: 'POST',
+                headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
+                body: new FormData(form)
+            });
+            var data = await response.json().catch(function () { return {}; });
+            if (!response.ok || !data.ok) {
+                throw new Error(data.message || 'IndexNow submission failed (' + response.status + ').');
+            }
+
+            toast(data.message, true);
+            var badge = document.createElement('span');
+            badge.className = 'badge';
+            badge.setAttribute('role', 'status');
+            badge.textContent = data.message.indexOf('already submitted') !== -1
+                ? 'Already submitted to IndexNow'
+                : 'Submitted to IndexNow';
+            form.replaceWith(badge);
+        } catch (error) {
+            toast(error.message || 'IndexNow submission failed. Please try again.', false);
+            button.disabled = false;
+            spinner.hidden = true;
+            label.textContent = originalLabel;
+        }
+    });
+});
+
 function toast(msg, ok) {
     var el = document.createElement('div');
     el.className = 'toast ' + (ok ? 'toast--ok' : 'toast--err');

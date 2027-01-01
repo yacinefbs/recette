@@ -176,14 +176,26 @@ class IndexNowTest extends TestCase
         ]);
 
         $this->actingAs(User::factory()->create())
-            ->post(route('social.indexnow.recipe', $recipe))
-            ->assertRedirect()
-            ->assertSessionHas('status');
+            ->postJson(route('social.indexnow.recipe', $recipe))
+            ->assertOk()
+            ->assertJson([
+                'ok' => true,
+                'message' => 'This recipe page was submitted individually to IndexNow.',
+            ]);
+
+        $this->actingAs(User::factory()->create())
+            ->postJson(route('social.indexnow.recipe', $recipe))
+            ->assertOk()
+            ->assertJson([
+                'ok' => true,
+                'message' => 'This recipe page was already submitted to IndexNow.',
+            ]);
 
         $this->actingAs(User::factory()->create())
             ->post(route('social.indexnow.recipe', $recipe))
             ->assertRedirect()
-            ->assertSessionHas('status', 'This recipe page was already submitted to IndexNow.');
+            ->assertSessionHas('status', 'This recipe page was already submitted to IndexNow.')
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
 
         $this->actingAs(User::factory()->create())
             ->get(route('social.index', ['status' => 'pending']))
