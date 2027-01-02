@@ -6,6 +6,7 @@ use App\Http\Middleware\CanonicalHostMiddleware;
 use App\Models\Recipe;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class RecipeSeoTest extends TestCase
@@ -113,6 +114,45 @@ class RecipeSeoTest extends TestCase
         $this->get('/sitemap.xml')
             ->assertOk()
             ->assertDontSee(route('recipes.show', $recipe), false);
+    }
+
+    public function test_new_recipe_is_linked_from_recipe_list_and_added_to_sitemap(): void
+    {
+        $recipe = Recipe::create([
+            'tasty_id' => 843,
+            'name' => 'Roasted Tomato Pasta',
+        ]);
+        $recipeUrl = route('recipes.show', $recipe);
+
+        $this->get(route('recipes.index'))
+            ->assertOk()
+            ->assertSee($recipeUrl, false);
+
+        $this->get('/sitemap.xml')
+            ->assertOk()
+            ->assertSee('<loc>'.$recipeUrl.'</loc><lastmod>'.Carbon::parse($recipe->updated_at)->toAtomString().'</lastmod>', false);
+    }
+
+    public function test_tool_sitemap_entries_use_their_view_file_modification_time(): void
+    {
+        $viewPath = resource_path('views/tools/carbon-calculator.blade.php');
+        $lastmod = Carbon::createFromTimestamp(filemtime($viewPath))->toAtomString();
+
+        $response = $this->get('/sitemap.xml')
+            ->assertOk()
+            ->assertSee('<loc>'.route('tools.carbon-footprint-calculator').'</loc><lastmod>'.$lastmod.'</lastmod>', false);
+
+        $document = new \DOMDocument;
+        $this->assertTrue($document->loadXML($response->getContent()));
+        $xpath = new \DOMXPath($document);
+        $toolEntries = $xpath->query('//*[local-name()="url"][starts-with(*[local-name()="loc"], "'.url('/tools/').'")]');
+        $this->assertGreaterThan(0, $toolEntries->length);
+
+        foreach ($toolEntries as $entry) {
+            $lastmodNode = $xpath->query('./*[local-name()="lastmod"]', $entry)->item(0);
+            $this->assertNotNull($lastmodNode, $entry->textContent);
+            $this->assertNotEmpty($lastmodNode->textContent, $entry->textContent);
+        }
     }
 
     public function test_homepage_no_longer_uses_pers_abbreviation(): void

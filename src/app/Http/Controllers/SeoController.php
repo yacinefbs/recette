@@ -109,31 +109,44 @@ class SeoController extends Controller
             // Tables not migrated yet.
         }
 
-        foreach ([
-            route('tools.cooking-timer'), route('tools.air-fryer-calculator'), route('tools.baking-calculator'),
-            route('tools.electricity.calculator'), route('tools.electricity.appliance', 'air-conditioner'),
-            route('tools.electricity.appliance', 'refrigerator'), route('tools.electricity.appliance', 'electric-water-heater'),
-            route('tools.fuel.calculator'), route('tools.fuel.guide', 'road-trip-cost-calculator'),
-            route('tools.fuel.guide', 'fuel-consumption-calculator'),
-            route('tools.recipe-cost-calculator'), route('tools.working-days-calculator'),
-            route('tools.carbon-footprint-calculator'), route('tools.car-carbon-calculator'),
-            route('tools.flight-carbon-calculator'), route('tools.electricity-carbon-calculator'),
-            route('tools.household-carbon-calculator'), route('tools.personal-carbon-footprint'),
-            route('tools.pantry-inventory'), route('tools.converter'),
-            route('tools.nutrition-calculator'), route('tools.what'), route('tools.ingredient-substitution'),
-            route('tools.file-converter'),
-        ] as $toolUrl) {
-            $entries[] = [$toolUrl, null, 'monthly', '0.7'];
-        }
+        $toolPages = [
+            [route('tools.cooking-timer'), 'tools.cooking-timer'],
+            [route('tools.air-fryer-calculator'), 'tools.air-fryer-calculator'],
+            [route('tools.baking-calculator'), 'tools.baking-calculator'],
+            [route('tools.electricity.calculator'), 'tools.electricity.calculator'],
+            [route('tools.electricity.appliance', 'air-conditioner'), 'tools.electricity.calculator'],
+            [route('tools.electricity.appliance', 'refrigerator'), 'tools.electricity.calculator'],
+            [route('tools.electricity.appliance', 'electric-water-heater'), 'tools.electricity.calculator'],
+            [route('tools.fuel.calculator'), 'tools.fuel.calculator'],
+            [route('tools.fuel.guide', 'road-trip-cost-calculator'), 'tools.fuel.calculator'],
+            [route('tools.fuel.guide', 'fuel-consumption-calculator'), 'tools.fuel.calculator'],
+            [route('tools.recipe-cost-calculator'), 'tools.recipe-cost-calculator'],
+            [route('tools.working-days-calculator'), 'tools.working-days-calculator'],
+            [route('tools.carbon-footprint-calculator'), 'tools.carbon-calculator'],
+            [route('tools.car-carbon-calculator'), 'tools.carbon-calculator'],
+            [route('tools.flight-carbon-calculator'), 'tools.carbon-calculator'],
+            [route('tools.electricity-carbon-calculator'), 'tools.carbon-calculator'],
+            [route('tools.household-carbon-calculator'), 'tools.carbon-calculator'],
+            [route('tools.personal-carbon-footprint'), 'tools.carbon-calculator'],
+            [route('tools.pantry-inventory'), 'tools.pantry-inventory'],
+            [route('tools.converter'), 'tools.converter'],
+            [route('tools.nutrition-calculator'), 'tools.nutrition-calculator.index'],
+            [route('tools.what'), 'tools.what-can-i-cook'],
+            [route('tools.ingredient-substitution'), 'tools.ingredient-substitution.index'],
+            [route('tools.file-converter'), 'tools.file-converter.index'],
+        ];
 
         $fileConversions = app(FileConversionService::class);
         foreach ($fileConversions->categories() as $slug => $category) {
             if ($fileConversions->categoryConversions($category['key']) !== []) {
-                $entries[] = [route('tools.file-converter.page', $slug), null, 'monthly', '0.7'];
+                $toolPages[] = [route('tools.file-converter.page', $slug), 'tools.file-converter.category'];
             }
         }
-        foreach ($fileConversions->activeConversions() as $slug => $conversion) {
-            $entries[] = [route('tools.file-converter.page', $slug), null, 'monthly', '0.7'];
+        foreach ($fileConversions->activeConversions() as $slug => $_conversion) {
+            $toolPages[] = [route('tools.file-converter.page', $slug), 'tools.file-converter.converter'];
+        }
+        foreach ($toolPages as [$toolUrl, $view]) {
+            $entries[] = [$toolUrl, $this->viewLastModified($view), 'monthly', '0.7'];
         }
 
         foreach (HolidayCalendarController::supportedCountries() as $slug => $country) {
@@ -185,5 +198,20 @@ class SeoController extends Controller
         $xml .= '</urlset>';
 
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+    }
+
+    private function viewLastModified(string $view): Carbon
+    {
+        $path = resource_path('views/'.str_replace('.', DIRECTORY_SEPARATOR, $view).'.blade.php');
+        if (! is_file($path)) {
+            throw new \RuntimeException("Sitemap lastmod template does not exist: $view");
+        }
+
+        $modifiedAt = filemtime($path);
+        if ($modifiedAt === false) {
+            throw new \RuntimeException("Unable to read sitemap lastmod template timestamp: $view");
+        }
+
+        return Carbon::createFromTimestamp($modifiedAt);
     }
 }
