@@ -6,6 +6,15 @@
 
     RewriteEngine On
 
+    # Keep production traffic on the canonical HTTPS apex domain.
+    RewriteCond %{HTTP_HOST} ^www\.topictrail\.me$ [NC]
+    RewriteRule ^ https://topictrail.me%{REQUEST_URI} [R=301,L]
+
+    RewriteCond %{HTTP_HOST} ^topictrail\.me$ [NC]
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+    RewriteRule ^ https://topictrail.me%{REQUEST_URI} [R=301,L]
+
     # Preserve Authorization header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

@@ -6,6 +6,7 @@ use App\Http\Middleware\CanonicalHostMiddleware;
 use App\Models\Recipe;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class RecipeSeoTest extends TestCase
@@ -50,15 +51,46 @@ class RecipeSeoTest extends TestCase
             'tasty_id' => 837,
             'name' => 'Zucchini Noodle Chicken Alfredo',
         ]);
+        $canonicalUrl = route('recipes.show', $recipe);
 
         $this->get('/recipes/'.$recipe->id)
             ->assertStatus(301)
-            ->assertRedirect(route('recipes.show', $recipe));
+            ->assertRedirect($canonicalUrl);
 
-        $this->get(route('recipes.show', $recipe))
+        $this->get($canonicalUrl)
             ->assertOk()
-            ->assertSee('<link rel="canonical" href="'.route('recipes.show', $recipe).'"', false)
+            ->assertSee('<link rel="canonical" href="'.$canonicalUrl.'"', false)
             ->assertSee('Zucchini Noodle Chicken Alfredo');
+        $this->assertSame('/recipes/'.$recipe->id.'-'.$recipe->slug, parse_url($canonicalUrl, PHP_URL_PATH));
+    }
+
+    public function test_old_slugs_and_incorrect_id_slugs_redirect_once_preserving_query(): void
+    {
+        $recipe = Recipe::create([
+            'tasty_id' => 845,
+            'name' => 'Lemon Herb Chicken',
+        ]);
+        $canonicalUrl = route('recipes.show', $recipe);
+
+        $this->get('/recipes/'.$recipe->slug.'?source=old')
+            ->assertStatus(301)
+            ->assertHeader('Location', $canonicalUrl.'?source=old');
+
+        $this->get('/recipes/'.$recipe->id.'-incorrect-slug?source=old')
+            ->assertStatus(301)
+            ->assertHeader('Location', $canonicalUrl.'?source=old');
+
+        $this->get($canonicalUrl)
+            ->assertOk();
+    }
+
+    public function test_unknown_recipe_ids_return_404_with_or_without_a_slug(): void
+    {
+        $this->get('/recipes/999999999')
+            ->assertNotFound();
+
+        $this->get('/recipes/999999999-missing-recipe')
+            ->assertNotFound();
     }
 
     public function test_recipe_structured_data_uses_database_seo_fields(): void
@@ -69,8 +101,9 @@ class RecipeSeoTest extends TestCase
             'recipe_category' => 'Salad',
             'recipe_cuisine' => 'Mediterranean',
             'keywords' => 'chicken, salad, homemade',
+            'image_path' => 'images/recipes/chicken-salad.jpg',
             'instructions' => [
-                ['display_text' => 'Mix the ingredients.'],
+                ['name' => 'Combine ingredients', 'display_text' => 'Mix the ingredients.'],
             ],
             'sections' => [
                 ['components' => [['raw_text' => '1 cup chicken']]],
@@ -78,13 +111,38 @@ class RecipeSeoTest extends TestCase
         ]);
 
         $response = $this->get(route('recipes.show', $recipe))->assertOk();
+        preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s', $response->getContent(), $jsonLdScripts);
+        $this->assertNotEmpty($jsonLdScripts[1]);
+        foreach ($jsonLdScripts[1] as $jsonLd) {
+            json_decode($jsonLd, true, 512, JSON_THROW_ON_ERROR);
+        }
+
         $response->assertSee('"recipeCategory":"Salad"', false)
             ->assertSee('"recipeCuisine":"Mediterranean"', false)
             ->assertSee('"keywords":"chicken, salad, homemade"', false)
-            ->assertSee('"name":"Step 1"', false)
+            ->assertSee('"name":"Combine ingredients"', false)
             ->assertSee('"text":"Mix the ingredients."', false)
             ->assertSee('"url":"'.route('recipes.show', $recipe).'#step-1"', false)
-            ->assertSee('"image":"'.$recipe->image.'"', false);
+            ->assertSee('"image":"'.asset('images/recipes/chicken-salad.jpg').'"', false);
+    }
+
+    public function test_recipe_schema_omits_unavailable_seo_values_and_step_images(): void
+    {
+        $recipe = Recipe::create([
+            'tasty_id' => 844,
+            'name' => 'Simple Tomato Toast',
+            'instructions' => [
+                ['display_text' => 'Toast the bread.'],
+            ],
+        ]);
+
+        $this->get(route('recipes.show', $recipe))
+            ->assertOk()
+            ->assertDontSee('"recipeCategory"', false)
+            ->assertDontSee('"recipeCuisine"', false)
+            ->assertDontSee('"keywords"', false)
+            ->assertDontSee('"name":"Step 1"', false)
+            ->assertDontSee('"image":"'.asset('assets/images/teachers/t-1.jpg').'"', false);
     }
 
     public function test_recipe_similar_links_use_descriptive_urls(): void
@@ -113,6 +171,45 @@ class RecipeSeoTest extends TestCase
         $this->get('/sitemap.xml')
             ->assertOk()
             ->assertDontSee(route('recipes.show', $recipe), false);
+    }
+
+    public function test_new_recipe_is_linked_from_recipe_list_and_added_to_sitemap(): void
+    {
+        $recipe = Recipe::create([
+            'tasty_id' => 843,
+            'name' => 'Roasted Tomato Pasta',
+        ]);
+        $recipeUrl = route('recipes.show', $recipe);
+
+        $this->get(route('recipes.index'))
+            ->assertOk()
+            ->assertSee($recipeUrl, false);
+
+        $this->get('/sitemap.xml')
+            ->assertOk()
+            ->assertSee('<loc>'.$recipeUrl.'</loc><lastmod>'.Carbon::parse($recipe->updated_at)->toAtomString().'</lastmod>', false);
+    }
+
+    public function test_tool_sitemap_entries_use_their_view_file_modification_time(): void
+    {
+        $viewPath = resource_path('views/tools/carbon-calculator.blade.php');
+        $lastmod = Carbon::createFromTimestamp(filemtime($viewPath))->toAtomString();
+
+        $response = $this->get('/sitemap.xml')
+            ->assertOk()
+            ->assertSee('<loc>'.route('tools.carbon-footprint-calculator').'</loc><lastmod>'.$lastmod.'</lastmod>', false);
+
+        $document = new \DOMDocument;
+        $this->assertTrue($document->loadXML($response->getContent()));
+        $xpath = new \DOMXPath($document);
+        $toolEntries = $xpath->query('//*[local-name()="url"][starts-with(*[local-name()="loc"], "'.url('/tools/').'")]');
+        $this->assertGreaterThan(0, $toolEntries->length);
+
+        foreach ($toolEntries as $entry) {
+            $lastmodNode = $xpath->query('./*[local-name()="lastmod"]', $entry)->item(0);
+            $this->assertNotNull($lastmodNode, $entry->textContent);
+            $this->assertNotEmpty($lastmodNode->textContent, $entry->textContent);
+        }
     }
 
     public function test_homepage_no_longer_uses_pers_abbreviation(): void

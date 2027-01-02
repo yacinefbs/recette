@@ -244,14 +244,13 @@ Route::prefix('social-admin')->name('social.')->group(function () {
         Route::post('/recipes/fetch', [SocialAdminController::class, 'fetchRecipes'])->middleware('throttle:30,1')->name('recipes.fetch');
         Route::post('/tools/{tool}/facebook', [SocialAdminController::class, 'publishTool'])
             ->where('tool', '[a-z-]+')->middleware('throttle:20,1')->name('tools.publish');
-        Route::post('/recipes/{recipe}/facebook', [SocialAdminController::class, 'publishFacebook'])->whereNumber('recipe')->middleware('throttle:20,1')->name('facebook.publish');
-        Route::post('/recipes/{recipe}/facebook/schedule', [SocialAdminController::class, 'scheduleFacebook'])->whereNumber('recipe')->middleware('throttle:20,1')->name('facebook.schedule');
-        Route::post('/recipes/{recipe}/facebook/sync', [SocialAdminController::class, 'syncFacebook'])->whereNumber('recipe')->middleware('throttle:20,1')->name('facebook.sync');
-        Route::post('/recipes/{recipe}/facebook/toggle', [SocialAdminController::class, 'toggleFacebook'])->whereNumber('recipe')->name('facebook.toggle');
+        Route::post('/recipes/{recipe}/facebook', [SocialAdminController::class, 'publishFacebook'])->middleware('throttle:20,1')->name('facebook.publish');
+        Route::post('/recipes/{recipe}/facebook/schedule', [SocialAdminController::class, 'scheduleFacebook'])->middleware('throttle:20,1')->name('facebook.schedule');
+        Route::post('/recipes/{recipe}/facebook/sync', [SocialAdminController::class, 'syncFacebook'])->middleware('throttle:20,1')->name('facebook.sync');
+        Route::post('/recipes/{recipe}/facebook/toggle', [SocialAdminController::class, 'toggleFacebook'])->name('facebook.toggle');
     });
 });
 
 Route::get('/category/{slug}', [RecipeController::class, 'categoryPage'])->whereIn('slug', array_keys(Categories::ALL))->name('categories.show');
 Route::get('/recipes/{recipe}', [RecipeController::class, 'show'])
-    ->where('recipe', '[a-z0-9][a-z0-9-]*')
     ->name('recipes.show');

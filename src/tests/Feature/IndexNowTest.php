@@ -39,6 +39,11 @@ class IndexNowTest extends TestCase
         $tasty = app(TastyService::class);
         $this->assertSame(1, $tasty->import());
         $this->assertSame(1, $tasty->import());
+        $recipe = Recipe::where('tasty_id', 501)->firstOrFail();
+        $this->assertNull($recipe->recipe_category);
+        $this->assertNull($recipe->recipe_cuisine);
+        $this->assertNull($recipe->keywords);
+        $canonicalRecipeUrl = 'https://topictrail.me'.route('recipes.show', $recipe, false);
 
         $this->assertCount(3, Http::recorded());
         $indexNowRequest = Http::recorded(fn (Request $request) => str_starts_with(
@@ -49,10 +54,39 @@ class IndexNowTest extends TestCase
         parse_str((string) parse_url($indexNowRequest->url(), PHP_URL_QUERY), $query);
         $this->assertSame('GET', $indexNowRequest->method());
         $this->assertSame([
-            'url' => 'https://topictrail.me/recipes/test-recipe',
+            'url' => $canonicalRecipeUrl,
             'key' => 'e66b441151fc428482d2eee82fbe2188',
             'keyLocation' => 'https://topictrail.me/e66b441151fc428482d2eee82fbe2188.txt',
         ], $query);
+    }
+
+    public function test_recipe_import_uses_only_tasty_source_metadata_tags(): void
+    {
+        config([
+            'app.url' => 'https://topictrail.me',
+            'services.indexnow.enabled' => false,
+        ]);
+        Http::fake([
+            '*/recipes/list*' => Http::response([
+                'results' => [[
+                    'id' => 502,
+                    'name' => 'Tagged Recipe',
+                    'instructions' => [['display_text' => 'Cook it.']],
+                    'tags' => [
+                        ['type' => 'category', 'name' => 'Side Dish'],
+                        ['type' => 'cuisine', 'name' => 'Korean'],
+                        ['type' => 'ingredient', 'name' => 'garlic'],
+                    ],
+                ]],
+            ]),
+        ]);
+
+        $this->assertSame(1, app(TastyService::class)->import());
+        $recipe = Recipe::where('tasty_id', 502)->firstOrFail();
+
+        $this->assertSame('Side Dish', $recipe->recipe_category);
+        $this->assertSame('Korean', $recipe->recipe_cuisine);
+        $this->assertSame('Side Dish, Korean, garlic', $recipe->keywords);
     }
 
     public function test_indexnow_ignores_urls_outside_the_canonical_host(): void
