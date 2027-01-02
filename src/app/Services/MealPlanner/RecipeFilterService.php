@@ -89,7 +89,7 @@ final class RecipeFilterService
             'card' => [
                 'id' => $recipe->id,
                 'name' => $recipe->name,
-                'url' => route('recipes.show', $recipe->id),
+                'url' => route('recipes.show', $recipe),
                 'image' => $recipe->image,
                 'time' => $recipe->total_time_minutes ?: (($recipe->prep_time_minutes + $recipe->cook_time_minutes) ?: null),
                 'servings' => (int) $recipe->num_servings,

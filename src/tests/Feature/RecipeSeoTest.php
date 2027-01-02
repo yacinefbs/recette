@@ -51,15 +51,46 @@ class RecipeSeoTest extends TestCase
             'tasty_id' => 837,
             'name' => 'Zucchini Noodle Chicken Alfredo',
         ]);
+        $canonicalUrl = route('recipes.show', $recipe);
 
         $this->get('/recipes/'.$recipe->id)
             ->assertStatus(301)
-            ->assertRedirect(route('recipes.show', $recipe));
+            ->assertRedirect($canonicalUrl);
 
-        $this->get(route('recipes.show', $recipe))
+        $this->get($canonicalUrl)
             ->assertOk()
-            ->assertSee('<link rel="canonical" href="'.route('recipes.show', $recipe).'"', false)
+            ->assertSee('<link rel="canonical" href="'.$canonicalUrl.'"', false)
             ->assertSee('Zucchini Noodle Chicken Alfredo');
+        $this->assertSame('/recipes/'.$recipe->id.'-'.$recipe->slug, parse_url($canonicalUrl, PHP_URL_PATH));
+    }
+
+    public function test_old_slugs_and_incorrect_id_slugs_redirect_once_preserving_query(): void
+    {
+        $recipe = Recipe::create([
+            'tasty_id' => 845,
+            'name' => 'Lemon Herb Chicken',
+        ]);
+        $canonicalUrl = route('recipes.show', $recipe);
+
+        $this->get('/recipes/'.$recipe->slug.'?source=old')
+            ->assertStatus(301)
+            ->assertHeader('Location', $canonicalUrl.'?source=old');
+
+        $this->get('/recipes/'.$recipe->id.'-incorrect-slug?source=old')
+            ->assertStatus(301)
+            ->assertHeader('Location', $canonicalUrl.'?source=old');
+
+        $this->get($canonicalUrl)
+            ->assertOk();
+    }
+
+    public function test_unknown_recipe_ids_return_404_with_or_without_a_slug(): void
+    {
+        $this->get('/recipes/999999999')
+            ->assertNotFound();
+
+        $this->get('/recipes/999999999-missing-recipe')
+            ->assertNotFound();
     }
 
     public function test_recipe_structured_data_uses_database_seo_fields(): void

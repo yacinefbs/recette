@@ -43,6 +43,7 @@ class IndexNowTest extends TestCase
         $this->assertNull($recipe->recipe_category);
         $this->assertNull($recipe->recipe_cuisine);
         $this->assertNull($recipe->keywords);
+        $canonicalRecipeUrl = 'https://topictrail.me'.route('recipes.show', $recipe, false);
 
         $this->assertCount(3, Http::recorded());
         $indexNowRequest = Http::recorded(fn (Request $request) => str_starts_with(
@@ -53,7 +54,7 @@ class IndexNowTest extends TestCase
         parse_str((string) parse_url($indexNowRequest->url(), PHP_URL_QUERY), $query);
         $this->assertSame('GET', $indexNowRequest->method());
         $this->assertSame([
-            'url' => 'https://topictrail.me/recipes/test-recipe',
+            'url' => $canonicalRecipeUrl,
             'key' => 'e66b441151fc428482d2eee82fbe2188',
             'keyLocation' => 'https://topictrail.me/e66b441151fc428482d2eee82fbe2188.txt',
         ], $query);

@@ -100,22 +100,20 @@ class RecipeController extends Controller
 
     public function show(Request $request, string $recipe)
     {
-        if (ctype_digit($recipe)) {
-            $model = Recipe::query()->findOrFail((int) $recipe);
-            if (! Schema::hasColumn('recipes', 'slug')) {
+        $hasSlug = Schema::hasColumn('recipes', 'slug');
+        if (preg_match('/^(\d+)(?:-(.*))?$/', $recipe, $matches) === 1) {
+            $model = Recipe::query()->findOrFail((int) $matches[1]);
+            if (! $hasSlug && ctype_digit($recipe)) {
+                $recipe = $model;
+            } elseif ($hasSlug && $recipe === $model->getRouteKey()) {
                 $recipe = $model;
             } else {
-                $target = route('recipes.show', $model);
-                $query = $request->getQueryString();
-
-                if ($query !== null && $query !== '') {
-                    $target .= '?'.$query;
-                }
-
-                return redirect()->to($target, 301);
+                return $this->redirectToCanonicalRecipe($request, $model);
             }
-        } elseif (Schema::hasColumn('recipes', 'slug')) {
-            $recipe = Recipe::query()->where('slug', $recipe)->firstOrFail();
+        } elseif ($hasSlug) {
+            $model = Recipe::query()->where('slug', $recipe)->firstOrFail();
+
+            return $this->redirectToCanonicalRecipe($request, $model);
         } else {
             abort(404);
         }
@@ -209,9 +207,8 @@ class RecipeController extends Controller
         ]);
     }
 
-    public function legacyShow(Request $request, int $recipe)
+    private function redirectToCanonicalRecipe(Request $request, Recipe $recipe)
     {
-        $recipe = Recipe::query()->findOrFail($recipe);
         $target = route('recipes.show', $recipe);
         $query = $request->getQueryString();
 

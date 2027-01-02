@@ -31,13 +31,35 @@ class Recipe extends Model
         return Schema::hasColumn('recipes', 'slug') ? 'slug' : 'id';
     }
 
-    public function resolveRouteBinding($value, $field = null)
+    public function getRouteKey(): string
     {
-        if (Schema::hasColumn('recipes', 'slug') && ! ctype_digit((string) $value)) {
-            return static::query()->where('slug', (string) $value)->firstOrFail();
+        $id = $this->getKey();
+        $slug = (string) $this->getAttribute('slug');
+
+        if ($id === null || $slug === '' || ! Schema::hasColumn('recipes', 'slug')) {
+            return (string) $id;
         }
 
-        return static::query()->findOrFail((int) $value);
+        return $id.'-'.$slug;
+    }
+
+    public function resolveRouteBinding($value, $field = null)
+    {
+        $value = (string) $value;
+        if (Schema::hasColumn('recipes', 'slug')) {
+            $recipe = static::query()->where('slug', $value)->first();
+            if ($recipe) {
+                return $recipe;
+            }
+
+            if (preg_match('/^(\d+)(?:-.+)?$/', $value, $matches) === 1) {
+                return static::query()->findOrFail((int) $matches[1]);
+            }
+        }
+
+        return ctype_digit($value)
+            ? static::query()->findOrFail((int) $value)
+            : static::query()->where('slug', $value)->firstOrFail();
     }
 
     public function getImageAttribute(): string
