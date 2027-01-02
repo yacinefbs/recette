@@ -70,8 +70,9 @@ class RecipeSeoTest extends TestCase
             'recipe_category' => 'Salad',
             'recipe_cuisine' => 'Mediterranean',
             'keywords' => 'chicken, salad, homemade',
+            'image_path' => 'images/recipes/chicken-salad.jpg',
             'instructions' => [
-                ['display_text' => 'Mix the ingredients.'],
+                ['name' => 'Combine ingredients', 'display_text' => 'Mix the ingredients.'],
             ],
             'sections' => [
                 ['components' => [['raw_text' => '1 cup chicken']]],
@@ -79,13 +80,38 @@ class RecipeSeoTest extends TestCase
         ]);
 
         $response = $this->get(route('recipes.show', $recipe))->assertOk();
+        preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s', $response->getContent(), $jsonLdScripts);
+        $this->assertNotEmpty($jsonLdScripts[1]);
+        foreach ($jsonLdScripts[1] as $jsonLd) {
+            json_decode($jsonLd, true, 512, JSON_THROW_ON_ERROR);
+        }
+
         $response->assertSee('"recipeCategory":"Salad"', false)
             ->assertSee('"recipeCuisine":"Mediterranean"', false)
             ->assertSee('"keywords":"chicken, salad, homemade"', false)
-            ->assertSee('"name":"Step 1"', false)
+            ->assertSee('"name":"Combine ingredients"', false)
             ->assertSee('"text":"Mix the ingredients."', false)
             ->assertSee('"url":"'.route('recipes.show', $recipe).'#step-1"', false)
-            ->assertSee('"image":"'.$recipe->image.'"', false);
+            ->assertSee('"image":"'.asset('images/recipes/chicken-salad.jpg').'"', false);
+    }
+
+    public function test_recipe_schema_omits_unavailable_seo_values_and_step_images(): void
+    {
+        $recipe = Recipe::create([
+            'tasty_id' => 844,
+            'name' => 'Simple Tomato Toast',
+            'instructions' => [
+                ['display_text' => 'Toast the bread.'],
+            ],
+        ]);
+
+        $this->get(route('recipes.show', $recipe))
+            ->assertOk()
+            ->assertDontSee('"recipeCategory"', false)
+            ->assertDontSee('"recipeCuisine"', false)
+            ->assertDontSee('"keywords"', false)
+            ->assertDontSee('"name":"Step 1"', false)
+            ->assertDontSee('"image":"'.asset('assets/images/teachers/t-1.jpg').'"', false);
     }
 
     public function test_recipe_similar_links_use_descriptive_urls(): void

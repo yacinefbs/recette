@@ -123,7 +123,13 @@ class RecipeController extends Controller
         $ingredients = collect($recipe->sections ?? [])
             ->flatMap(fn ($s) => collect($s['components'] ?? [])->pluck('raw_text'))
             ->filter()->values();
-        $steps = collect($recipe->instructions ?? [])->pluck('display_text')->filter()->values();
+        $instructionSteps = collect($recipe->instructions ?? [])
+            ->filter(fn ($step) => is_array($step) && trim((string) ($step['display_text'] ?? '')) !== '')
+            ->values();
+        $steps = $instructionSteps->pluck('display_text')->values();
+        $recipeImage = $recipe->image_path
+            ? $recipe->image
+            : ($recipe->thumbnail_url ?: null);
         $description = trim(strip_tags((string) $recipe->description))
             ?: "{$recipe->name} recipe: {$ingredients->count()} ingredients, {$steps->count()} steps".($recipe->total_time_minutes ? ", ready in {$recipe->total_time_minutes} min." : '.');
 
@@ -131,7 +137,7 @@ class RecipeController extends Controller
             '@context' => 'https://schema.org',
             '@type' => 'Recipe',
             'name' => $recipe->name,
-            'image' => [$recipe->image],
+            'image' => $recipeImage ? [$recipeImage] : null,
             'description' => Str::limit($description, 300),
             'datePublished' => $recipe->created_at?->toIso8601String(),
             'dateModified' => $recipe->updated_at?->toIso8601String(),
@@ -141,17 +147,17 @@ class RecipeController extends Controller
             'cookTime' => $recipe->cook_time_minutes ? 'PT'.$recipe->cook_time_minutes.'M' : null,
             'recipeYield' => $recipe->num_servings ? $recipe->num_servings.' servings' : null,
             'nutrition' => $this->nutrition($recipe->nutrition),
-            'recipeCategory' => $recipe->recipe_category ?: $this->category($recipe->name),
-            'recipeCuisine' => $recipe->recipe_cuisine ?: 'International',
-            'keywords' => $recipe->keywords ?: $this->keywords($recipe->name),
+            'recipeCategory' => $recipe->recipe_category,
+            'recipeCuisine' => $recipe->recipe_cuisine,
+            'keywords' => $recipe->keywords,
             'recipeIngredient' => $ingredients->all(),
-            'recipeInstructions' => $steps->map(fn ($t, $i) => [
+            'recipeInstructions' => $instructionSteps->map(fn (array $step, int $i) => array_filter([
                 '@type' => 'HowToStep',
-                'name' => 'Step '.($i + 1),
-                'text' => $t,
+                'name' => isset($step['name']) ? trim((string) $step['name']) : null,
+                'text' => $step['display_text'],
                 'url' => route('recipes.show', $recipe).'#step-'.($i + 1),
-                'image' => $recipe->image,
-            ])->all(),
+                'image' => $recipeImage,
+            ], fn ($value) => $value !== null && $value !== ''))->all(),
         ]);
 
         $seo = [
@@ -160,7 +166,7 @@ class RecipeController extends Controller
             'canonical' => route('recipes.show', $recipe),
             'robots' => ($recipe->indexable ?? true) ? null : 'noindex,nofollow',
             'type' => 'article',
-            'image' => $recipe->image,
+            'image' => $recipeImage,
             'schema' => [
                 $schema,
                 [
@@ -281,35 +287,6 @@ class RecipeController extends Controller
         }
 
         return count($out) > 1 ? $out : null;
-    }
-
-    private function category(string $name): string
-    {
-        $map = [
-            'Dessert' => ['cake', 'cookie', 'brownie', 'pie', 'pudding', 'muffin', 'ice cream', 'chocolate', 'cheesecake', 'cupcake', 'bread', 'tart', 'fudge', 'candy'],
-            'Breakfast' => ['pancake', 'waffle', 'omelet', 'omelette', 'breakfast', 'oatmeal', 'granola', 'french toast', 'egg'],
-            'Salad' => ['salad', 'slaw'],
-            'Soup' => ['soup', 'stew', 'chili', 'broth'],
-            'Appetizer' => ['dip', 'appetizer', 'wings', 'bites', 'snack', 'chutney', 'sauce'],
-            'Drink' => ['smoothie', 'cocktail', 'lemonade', 'drink', 'tea', 'coffee'],
-        ];
-        $lower = strtolower($name);
-        foreach ($map as $category => $words) {
-            foreach ($words as $word) {
-                if (str_contains($lower, $word)) {
-                    return $category;
-                }
-            }
-        }
-
-        return 'Main course';
-    }
-
-    private function keywords(string $name): string
-    {
-        return collect(preg_split('/[^a-z0-9]+/i', strtolower($name)))
-            ->filter(fn ($w) => strlen($w) > 2 && ! in_array($w, ['the', 'and', 'with', 'best', 'how', 'for'], true))
-            ->push($this->category($name), 'easy recipe', 'homemade')->map('strtolower')->unique()->implode(', ');
     }
 
     public function feed(Request $request, TastyService $tasty)

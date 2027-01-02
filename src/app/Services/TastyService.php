@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Recipe;
-use App\Support\Categories;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
@@ -84,8 +83,9 @@ class TastyService
 
         $recipe = Recipe::firstOrNew(['tasty_id' => $r['id']]);
         $wasNew = ! $recipe->exists;
-        $category = Categories::forName((string) $r['name']);
+        $category = $this->category($r);
         $cuisine = $this->cuisine($r);
+        $keywords = $this->keywords($r);
         $slug = $this->uniqueSlug((string) $r['name'], $recipe->exists ? $recipe->id : null);
         $fields = [
             'name' => $r['name'],
@@ -103,13 +103,13 @@ class TastyService
             $fields['slug'] = $recipe->slug ?: $slug;
         }
         if (Schema::hasColumn('recipes', 'recipe_category')) {
-            $fields['recipe_category'] = $category ? Categories::find($category)['label'] : 'Main course';
+            $fields['recipe_category'] = $category;
         }
         if (Schema::hasColumn('recipes', 'recipe_cuisine')) {
             $fields['recipe_cuisine'] = $cuisine;
         }
         if (Schema::hasColumn('recipes', 'keywords')) {
-            $fields['keywords'] = $this->keywords((string) $r['name'], $category);
+            $fields['keywords'] = $keywords;
         }
         if (Schema::hasColumn('recipes', 'source_name')) {
             $fields['source_name'] = 'Tasty';
@@ -131,32 +131,46 @@ class TastyService
         return true;
     }
 
-    private function cuisine(array $recipe): string
+    private function category(array $recipe): ?string
+    {
+        $category = trim((string) ($recipe['recipe_category'] ?? ''));
+        if ($category !== '') {
+            return Str::limit($category, 100, '');
+        }
+
+        return $this->tagValue($recipe, 'category', 100);
+    }
+
+    private function cuisine(array $recipe): ?string
+    {
+        return $this->tagValue($recipe, 'cuisine', 80);
+    }
+
+    private function tagValue(array $recipe, string $type, int $limit): ?string
     {
         foreach ($recipe['tags'] ?? [] as $tag) {
-            if (strtolower((string) ($tag['type'] ?? '')) === 'cuisine') {
-                $name = trim((string) ($tag['name'] ?? ($tag['display_name'] ?? '')));
-                if ($name !== '') {
-                    return Str::limit($name, 80, '');
-                }
+            if (! is_array($tag) || strtolower((string) ($tag['type'] ?? '')) !== $type) {
+                continue;
+            }
+
+            $name = trim((string) ($tag['name'] ?? ($tag['display_name'] ?? '')));
+            if ($name !== '') {
+                return Str::limit($name, $limit, '');
             }
         }
 
-        return 'International';
+        return null;
     }
 
-    private function keywords(string $name, ?string $category): string
+    private function keywords(array $recipe): ?string
     {
-        $words = collect(preg_split('/[^a-z0-9]+/i', strtolower($name)))
-            ->filter(fn (string $word) => strlen($word) > 2)
-            ->filter(fn (string $word) => ! in_array($word, ['the', 'and', 'with', 'best', 'how', 'for'], true));
+        $keywords = collect($recipe['tags'] ?? [])
+            ->map(fn ($tag) => is_array($tag) ? trim((string) ($tag['name'] ?? ($tag['display_name'] ?? ''))) : '')
+            ->filter()
+            ->unique()
+            ->implode(', ');
 
-        if ($category) {
-            $categoryName = Categories::find($category)['label'] ?? $category;
-            $words->push(strtolower($categoryName));
-        }
-
-        return $words->push('easy recipe', 'homemade')->unique()->implode(', ');
+        return $keywords !== '' ? $keywords : null;
     }
 
     private function uniqueSlug(string $name, ?int $ignoreId = null): string
